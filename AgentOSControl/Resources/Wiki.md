@@ -33,6 +33,9 @@ Sans réponse avant le délai : refus. Chaque nouvelle demande envoie une notifi
 ## Runs
 Chaque exécution d'un agent : source, statut, durée, journal. Un run appartient à une tâche.
 
+## Direct
+Le journal d'AgentOS en direct, comme agentos tail dans tmux : deux colonnes, Claude et Hermès, une ligne par événement (heure, run, type, résumé), relues toutes les 3 s tant que la section est ouverte, en rouge pour les refus, les erreurs, le budget et le disjoncteur, en vert pour le début et la fin d'un run, et un clic sur une ligne copie l'identifiant du run.
+
 ## Tâches
 Le travail confié aux agents. « En cours » par défaut ; « Toutes » montre aussi l'historique (terminées, tuées, annulées, échouées).
 

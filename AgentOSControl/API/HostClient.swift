@@ -120,6 +120,12 @@ actor HostClient {
         return try await get(JournalEnvelope.self, "/api/journal", query: query).events
     }
 
+    /// The lines `agentos tail` prints, both engines mixed (kernel/tail.py): the newest `limit` for `afterSeq` 0,
+    /// else the next ones after it, none skipped. Open, like the journal.
+    func tail(afterSeq: Int, limit: Int) async throws(HostError) -> TailPage {
+        try await get(TailPage.self, "/api/tail", query: ["after_seq": "\(afterSeq)", "limit": "\(limit)"])
+    }
+
     func tasks() async throws(HostError) -> [AgentTask] {
         try await get(TasksEnvelope.self, "/api/tasks").tasks
     }

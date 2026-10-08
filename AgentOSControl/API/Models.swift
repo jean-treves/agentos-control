@@ -209,6 +209,18 @@ nonisolated func parseTimestamp(_ text: String) -> Date? {
     try? Date.ISO8601FormatStyle().parse(text)
 }
 
+/// `HH:mm:ss` of an ISO timestamp in `timeZone` (default: this Mac's), as `agentos tail` and the run timeline show
+/// it: the host stamps UTC. A stamp that does not parse keeps its raw `HH:MM:SS` slice.
+nonisolated func clockString(_ ts: String, in timeZone: TimeZone = .current) -> String {
+    guard let date = parseTimestamp(ts.trimmingCharacters(in: .whitespaces)) else {
+        return String(ts.dropFirst(11).prefix(8))
+    }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    let time = calendar.dateComponents([.hour, .minute, .second], from: date)
+    return String(format: "%02d:%02d:%02d", time.hour ?? 0, time.minute ?? 0, time.second ?? 0)
+}
+
 /// One `/api/memory/search` result: the vault index (SP4). Text is already redacted by the host.
 nonisolated struct VaultHit: Decodable, Sendable, Hashable, Identifiable {
     let source: String

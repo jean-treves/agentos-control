@@ -31,6 +31,10 @@ human where they are, and the approve path must prove a human is actually there.
   « Copier » puts the whole pane on the pasteboard as plain text; an empty pane says « connexion… » or
   « aucune ligne pour ce run ». The run header counts the run's journal events. Haiku's notes and the arbiter's decisions show as one line
   in the run's timeline.
+- Direct shows the lines `agentos tail` prints in tmux, Claude and Hermès side by side (`GET /api/tail`, built by
+  the same code as the panes: the host does the engine inference and the masking, the app only lays out). It asks
+  every 3 s while on screen from the cursor of the last answer, keeps 300 lines per engine and follows the end
+  until you scroll up. A click copies the line's run id (8 characters, for `agentos tail <run>`).
 - Runs ▸ Ménage… lists what Haiku proposes to tidy (worktrees and temp folders of finished runs, and how many
   are kept on purpose); « Appliquer » asks for Touch ID and the host applies the frozen list once (a second apply
   is refused; the first report stays on screen). The two cleanup commands are not in the Commands tab: the list
@@ -62,7 +66,7 @@ Requirements: macOS 26+, Xcode 26+, XcodeGen. No third-party dependency; ad hoc 
 
 | Measure | Value |
 |---|---|
-| Unit tests (Swift Testing, simulated host, Keychain and Touch ID) | 325 tests in 37 suites, all green (re-run 2026-10-07) |
+| Unit tests (Swift Testing, simulated host, Keychain and Touch ID) | 354 tests in 39 suites, all green (re-run 2026-10-08) |
 | Resident memory, installed app with live polling (`ps -o rss=`) | 88.8 MB, flat over 2 minutes (a bare `MenuBarExtra` app measures 81 to 84 MB on the same Mac: shared SwiftUI/AppKit pages) |
 | Physical footprint (`footprint`), the app's own memory | 19 MB, flat over 2 minutes |
 | End to end (E2E-17, 2026-09-24): governed Claude run asks to run a shell command | notification shown 0.5 s after the request; Approve → Touch ID → decision sent 0.7 s after the click; receipt `decider: human:jean`; the run went on to its next tool call |
