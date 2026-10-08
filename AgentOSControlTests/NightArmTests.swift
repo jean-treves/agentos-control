@@ -97,4 +97,34 @@ import Testing
         #expect(plan.wake == whole)
         #expect(plan.notice == nil)
     }
+
+    /// Real `pmset -g sched` output after « Armer le réveil » was validated twice (E2E-27, 2026-10-07):
+    /// the same wake listed twice, next to the repeating 02:35 wake that must never count as armed.
+    private let listing = """
+        Repeating power events:
+          wakepoweron at 2:35AM every day
+
+        Scheduled power events:
+         [0]  wake at 10/07/2026 21:53:54 by 'pmset'
+         [1]  wake at 10/07/2026 21:53:54 by 'pmset'
+        """
+
+    @Test func aWakeAlreadyListedAtThatWallClockIsArmed() {
+        let utc = TimeZone(identifier: "UTC")!
+        #expect(NightArm.isArmed(listing, for: instant("2026-10-07T21:53:54Z"), timeZone: utc))
+        #expect(!NightArm.isArmed(listing, for: instant("2026-10-07T21:53:55Z"), timeZone: utc))  // one second off
+        #expect(!NightArm.isArmed(listing, for: instant("2026-10-08T21:53:54Z"), timeZone: utc))  // another day
+    }
+
+    @Test func theRepeatingWakeAndAnEmptyListingAreNotAnArmedWake() {
+        let utc = TimeZone(identifier: "UTC")!
+        #expect(!NightArm.isArmed(listing, for: instant("2026-10-08T02:35:00Z"), timeZone: utc))
+        #expect(!NightArm.isArmed("Repeating power events:\n  wakepoweron at 2:35AM every day\n", for: instant("2026-10-07T21:53:54Z"), timeZone: utc))
+    }
+
+    @Test func theWallClockIsReadInTheGivenZone() {
+        // 23:53:54 in Paris (CEST, UTC+2) is the listing's 21:53:54 UTC wall clock only in UTC.
+        #expect(NightArm.isArmed(listing, for: instant("2026-10-07T19:53:54Z"), timeZone: paris))
+        #expect(!NightArm.isArmed(listing, for: instant("2026-10-07T21:53:54Z"), timeZone: paris))
+    }
 }

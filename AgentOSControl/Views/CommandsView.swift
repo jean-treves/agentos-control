@@ -12,6 +12,8 @@ struct CommandsView: View {
     /// The Drawback just launched: its time, for « Armer le réveil » (one `pmset` wake, JT's password).
     @State private var armDate: Date?
     @State private var armMessage: String?
+    /// Armed in this session: « Armer le réveil » stays disabled until the next Drawback sets `armDate`.
+    @State private var isArmed = false
 
     var body: some View {
         VSplitView {
@@ -41,8 +43,11 @@ struct CommandsView: View {
                 if let armDate {
                     Button("Armer le réveil (\(armDate.formatted(date: .abbreviated, time: .shortened)))…") {
                         let armed = NightArm.arm(at: armDate.addingTimeInterval(30))
-                        armMessage = armed.error ?? ["Réveil armé", armed.notice].compactMap { $0 }.joined(separator: " — ")
+                        armMessage = armed.error
+                            ?? (armed.alreadyArmed ? armed.notice : ["Réveil armé", armed.notice].compactMap { $0 }.joined(separator: " — "))
+                        isArmed = armed.error == nil
                     }
+                    .disabled(isArmed)
                 }
                 if let armMessage { Text(verbatim: armMessage).font(.caption) }
             }
@@ -75,6 +80,7 @@ struct CommandsView: View {
         guard let launch = await model.runCommand(spec, params: values) else { return model.failureReason }
         lastLaunch = Self.summary(launch)
         armDate = Self.armTime(spec.name, values)
+        isArmed = false
         armMessage = nil
         await load()  // choices (briefs, runs to promote) change after a launch
         return nil

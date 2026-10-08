@@ -53,12 +53,38 @@ enum NightArm {
         return transition.addingTimeInterval(shift)
     }
 
+    /// True when `pmset -g sched` already lists a one-off `wake` at this wall-clock second. The listing writes
+    /// `MM/dd/yyyy` where the command takes `MM/dd/yy`; the repeating `wakepoweron at 2:35AM` never matches.
+    static func isArmed(_ listing: String, for wake: Date, timeZone: TimeZone = .current) -> Bool {
+        listing.contains("wake at \(formatter("MM/dd/yyyy HH:mm:ss", timeZone).string(from: wake))")
+    }
+
+    /// `pmset -g sched` needs no root. A failure reads as « nothing listed »: arming then proceeds as before.
+    nonisolated static func pmsetSched() -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["-g", "sched"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        do { try process.run() } catch { return "" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
+    }
+
     /// `error` is nil when armed, else the message shown to JT; `notice` says when the Mac really wakes
-    /// if that is not the instant asked for.
-    @MainActor static func arm(at date: Date) -> (error: String?, notice: String?) {
+    /// if that is not the instant asked for. `alreadyArmed`: the wake was listed, nothing was run
+    /// (a second `pmset schedule wake` at the same instant would be listed twice).
+    @MainActor static func arm(
+        at date: Date, sched: () -> String = NightArm.pmsetSched
+    ) -> (error: String?, notice: String?, alreadyArmed: Bool) {
         let plan = Self.plan(for: date)
+        if isArmed(sched(), for: plan.wake) {
+            let clock = formatter("HH:mm:ss", .current).string(from: plan.wake)
+            return (nil, "Réveil déjà armé pour \(clock)", true)
+        }
         var error: NSDictionary?
         NSAppleScript(source: plan.script)?.executeAndReturnError(&error)
-        return (error.map { ($0[NSAppleScript.errorMessage] as? String) ?? "pmset a échoué" }, plan.notice)
+        return (error.map { ($0[NSAppleScript.errorMessage] as? String) ?? "pmset a échoué" }, plan.notice, false)
     }
 }
