@@ -68,6 +68,15 @@ enum Fixture {
         {"name":"at","label":"Quand","kind":"datetime","choices":null,"default":"2026-09-28T19:43:00+00:00","required":true}]},
       {"name":"pitch","title":"Pitch","description":"Jury","interactive":true,"params":[]}]}
     """
+    static let pitch = """
+    {"id":"p_0123456789","kind":"pitch","topic":"AgentOS","pitch":"Un OS d'agents.",
+     "turns":[
+      {"speaker":"Investisseuse","model":"auto:smart","served":null,"down":false,"text":"Quel marché ?"},
+      {"speaker":"Analyste marché","model":"gemma4:31b-cloud","served":"gemma4:31b-cloud","down":false,"text":"Quels concurrents ?"},
+      {"speaker":"Expert technique","model":"auto:smart","served":null,"down":true,"text":"(juré indisponible : HTTP 402)"},
+      {"speaker":"JT","model":"","text":"Le mien."}],
+     "round":1,"verdict_run_id":null,"verdict":null,"note":null,"verdict_error":null}
+    """
     static let deepHealth = """
     {"ok":false,"generated_at":"2026-09-23T23:01:02+0200","checks":[
       {"name":"disk","ok":true,"detail":"120 GB free"},{"name":"ollama","ok":false,"detail":"connection refused"}]}
@@ -284,6 +293,38 @@ func makeClient(
         #expect(request.url?.path() == "/api/approvals")
         #expect(request.url?.query() == "approval_id=3f2b9c1e-7a44-4d0e-9b1a-0c5d2e8f6a71&decision=\(decision)")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+    }
+
+    @Test func decodesAPitchSessionWithItsRequestedAndServedModels() async throws {
+        let session = try await makeClient(body: Fixture.pitch, recorder: recorder).pitch(id: "p_0123456789")
+        #expect(session.id == "p_0123456789" && session.round == 1 && session.verdictRunId == nil)
+        #expect(session.turns.map(\.speaker) == ["Investisseuse", "Analyste marché", "Expert technique", "JT"])
+        #expect(session.turns[0].model == "auto:smart" && session.turns[0].served == nil)  // Hermès does not say
+        #expect(session.turns[1].served == "gemma4:31b-cloud")
+        #expect(session.turns[2].isDown && !session.turns[0].isDown)
+        // The human turn has neither `served` nor `down`: it still decodes.
+        #expect(session.turns[3].served == nil && session.turns[3].down == nil && !session.turns[3].isDown)
+    }
+
+    @Test func pitchCallsWaitLongerAndCarryTheToken() async throws {
+        let client = makeClient(body: Fixture.pitch, recorder: recorder)
+        let session = try await client.startPitch(kind: "pitch", topic: "AgentOS", pitch: "Un OS d'agents.")
+        #expect(session.turns.first?.model == "auto:smart" && session.verdictRunId == nil)
+        _ = try await client.answerPitch(id: session.id, text: "Le mien.")
+        _ = try await client.requestVerdict(id: session.id)
+        _ = try await client.pitch(id: session.id)
+        let sent = await recorder.requests
+        #expect(sent.map { "\($0.httpMethod ?? "") \($0.url?.path() ?? "")" } == [
+            "POST /api/pitch/sessions", "POST /api/pitch/sessions/p_0123456789/answer",
+            "POST /api/pitch/sessions/p_0123456789/verdict", "GET /api/pitch/sessions/p_0123456789"])
+        // Three jurors answer in parallel, up to 180 s each: not the session's 5 s.
+        #expect(sent[0].timeoutInterval == HostClient.pitchTimeout && sent[1].timeoutInterval == HostClient.pitchTimeout)
+        #expect(HostClient.pitchTimeout > 180)
+        #expect(sent[0].value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+        #expect(sent[2].value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+        #expect(sent[3].value(forHTTPHeaderField: "Authorization") == nil)  // a read
+        let body = try #require(sent[0].httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) })
+        #expect(body == ["kind": "pitch", "topic": "AgentOS", "pitch": "Un OS d'agents."])
     }
 
     @Test func controlRoutesHitTheContractPaths() async throws {

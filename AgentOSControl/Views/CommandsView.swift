@@ -31,7 +31,6 @@ struct CommandsView: View {
                 }
                 Spacer()
                 Button("Lancer…") { Task { await open(spec) } }
-                    .disabled(spec.interactive)  // Pitch: its own window (T8.7)
             }
         }
         .overlay { if Self.listed(specs).isEmpty { ContentUnavailableView(error ?? "Aucune commande", systemImage: "bolt") } }
@@ -54,7 +53,12 @@ struct CommandsView: View {
             .padding(8)
         }
         .sheet(item: $active) { spec in
-            CommandForm(spec: spec) { values in await launch(spec, values) }
+            // An interactive command (Pitch) is its own window, not a form of fields.
+            if spec.interactive {
+                PitchView()
+            } else {
+                CommandForm(spec: spec) { values in await launch(spec, values) }
+            }
         }
         .task { await load() }
     }

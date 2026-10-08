@@ -72,6 +72,9 @@ actor HostClient {
     /// A command that waits for a Claude call (`menage`: Haiku, 90 s at most, plus the size of every candidate).
     static let slowCommandTimeout: TimeInterval = 150
 
+    /// A Pitch round: three jurors in parallel, up to 180 s each (kernel/pitch.CHAT_TIMEOUT).
+    static let pitchTimeout: TimeInterval = 200
+
     /// Local host: fail fast, never cache responses on disk.
     static let urlSession: Transport = {
         let configuration = URLSessionConfiguration.ephemeral
@@ -274,6 +277,30 @@ actor HostClient {
     func promoteConversation(_ id: String) async throws(HostError) -> PromotionReply {
         try decode(PromotionReply.self, try await send("/api/conversations/\(id)/promote",
                                                        timeout: Self.slowCommandTimeout))
+    }
+
+    // MARK: Pitch (spec §15.4)
+
+    /// Opens a rehearsal: the host asks the first round of questions before it answers.
+    func startPitch(kind: String, topic: String, pitch: String) async throws(HostError) -> PitchSession {
+        let body = try Self.encoded(["kind": kind, "topic": topic, "pitch": pitch], "de la séance")
+        return try decode(PitchSession.self, try await send("/api/pitch/sessions", body: body,
+                                                            timeout: Self.pitchTimeout))
+    }
+
+    func answerPitch(id: String, text: String) async throws(HostError) -> PitchSession {
+        let body = try Self.encoded(["text": text], "de la réponse")
+        return try decode(PitchSession.self, try await send("/api/pitch/sessions/\(id)/answer", body: body,
+                                                            timeout: Self.pitchTimeout))
+    }
+
+    /// Launches the Opus grand jury on the transcript (the host answers once the run is started).
+    func requestVerdict(id: String) async throws(HostError) -> PitchSession {
+        try decode(PitchSession.self, try await send("/api/pitch/sessions/\(id)/verdict"))
+    }
+
+    func pitch(id: String) async throws(HostError) -> PitchSession {
+        try await get(PitchSession.self, "/api/pitch/sessions/\(id)")
     }
 
     /// JSON in snake_case (`done_when`, `output_mode`), as the host reads it.

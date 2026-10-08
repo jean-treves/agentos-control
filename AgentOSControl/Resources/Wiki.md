@@ -21,6 +21,11 @@ lancement demande **Touch ID** ; le suivi est dans Runs. Dessous, les briefs en 
 Claude Code (ceux de la Conversation partent déjà validés) : tu les relis, tu les modifies ici ou dans Obsidian, tu
 les valides (**Touch ID**), puis tu lances un brief validé.
 
+Pitch ouvre sa propre fenêtre : **Touch ID** une fois au début, puis trois jurés (trois rôles) posent leurs
+questions, tour par tour. Chaque question indique le modèle demandé et, quand le host le connaît, celui qui a
+répondu (« servi : inconnu » sinon : Hermès ne le dit pas). Un juré en panne est marqué indisponible, les autres
+continuent. « Verdict du grand jury » lance une analyse Opus (elle consomme ton quota Claude) ; la note est écrite dans le vault.
+
 ## Approbations
 Ce qu'un agent n'a pas le droit de faire seul. Tu approuves ou tu refuses, avec Touch ID.
 Sans réponse avant le délai : refus. Chaque nouvelle demande envoie une notification.
