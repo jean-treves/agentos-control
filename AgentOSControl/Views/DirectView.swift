@@ -53,8 +53,7 @@ struct DirectView: View {
                 page = try await model.client.tail(afterSeq: before, limit: Self.pageSize)
                 feed.apply(page)
                 // A full page means more is waiting: ask again now rather than crawl 500 lines per 3 s.
-                // `before` guards a host that keeps answering full pages without moving its cursor.
-            } while page.lines.count == Self.pageSize && feed.lastSeq > before
+            } while feed.hasMore(after: page, from: before, limit: Self.pageSize)
             error = nil
         } catch {
             self.error = error.localizedDescription

@@ -146,7 +146,99 @@ import Testing
         window.contentView = nil
         try? await Task.sleep(for: .milliseconds(300))
         let settled = await recorder.requests.count
-        try? await Task.sleep(for: .milliseconds(700))
+        // Longer than one interval: a poller that was never cancelled would ask again inside this window.
+        try? await Task.sleep(for: DirectView.pollInterval + .milliseconds(500))
         #expect(await recorder.requests.count == settled)
+    }
+
+    // MARK: Catching up
+
+    /// A host that answers, in turn, each body of the list, then empty pages (the cursor kept at 545).
+    private actor Answers {
+        private var bodies: [String]
+        init(_ bodies: [String]) { self.bodies = bodies }
+        func next() -> String { bodies.isEmpty ? #"{"lines":[],"last_seq":545}"# : bodies.removeFirst() }
+    }
+
+    /// 500 lines, seq 46...545: exactly the host's cap per ask, so more may be waiting.
+    private static let fullPage: String = {
+        let lines = (46...545).map {
+            #"{"seq":\#($0),"ts":"2026-10-08T09:15:06Z","engine":"claude","run":"9917fcd1","type":"decision","text":"line \#($0)","tone":"info"}"#
+        }
+        return #"{"lines":["# + lines.joined(separator: ",") + #"],"last_seq":545}"#
+    }()
+
+    /// The first ask (cursor 0) gets the first screen; the poll after it gets a full page, and asks again at once from
+    /// the end of it rather than crawl 500 lines per 3 s; the empty answer ends the catch-up until the next poll.
+    @MainActor @Test func aFullPageIsFollowedAtOnceByAnAskFromItsEnd() async throws {
+        let recorder = RequestRecorder()
+        let answers = Answers([Self.pageJSON, Self.fullPage])
+        let client = HostClient(
+            baseURL: URL(string: "http://127.0.0.1:3107")!, token: { "test-token" },
+            transport: { request in
+                await recorder.record(request)
+                let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (Data(await answers.next().utf8), response)
+            })
+        let model = ControlModel(client: client, presence: .deviceOwner, notifier: nil, socket: nil)
+        let window = NSWindow(
+            contentRect: NSRect(x: -20000, y: -20000, width: 1000, height: 640),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: DirectView().environment(model))
+        window.orderFront(nil)
+        defer {
+            window.contentView = nil
+            window.close()
+        }
+        for _ in 0..<100 where await recorder.requests.count < 3 { try? await Task.sleep(for: .milliseconds(100)) }
+        try? await Task.sleep(for: .milliseconds(500))  // room for a fourth ask, which must not come
+        let queries = await recorder.requests.map { "\($0.url?.path() ?? "")?\($0.url?.query() ?? "")" }
+        #expect(queries == [
+            "/api/tail?after_seq=0&limit=500", "/api/tail?after_seq=45&limit=500", "/api/tail?after_seq=545&limit=500",
+        ])
+    }
+
+    /// Opening the section is one ask: a first ask (cursor 0) fills to the host's cap with the newest lines of each
+    /// engine, it is already the end of the journal, and asking again from there would only scan it a second time.
+    @MainActor @Test func openingTheSectionIsOneAskEvenWhenItsPageIsFull() async throws {
+        let recorder = RequestRecorder()
+        let client = makeClient(body: Self.fullPage, recorder: recorder)
+        let model = ControlModel(client: client, presence: .deviceOwner, notifier: nil, socket: nil)
+        let window = NSWindow(
+            contentRect: NSRect(x: -20000, y: -20000, width: 1000, height: 640),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: DirectView().environment(model))
+        window.orderFront(nil)
+        defer {
+            window.contentView = nil
+            window.close()
+        }
+        for _ in 0..<50 where await recorder.requests.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+        try? await Task.sleep(for: .seconds(1))  // far from the 3 s of the next poll
+        let queries = await recorder.requests.map { "\($0.url?.path() ?? "")?\($0.url?.query() ?? "")" }
+        #expect(queries == ["/api/tail?after_seq=0&limit=500"])
+    }
+
+    /// The loop's guard, apart from the timing: only a full page that moved the cursor, and not the first ask (a first
+    /// ask is the newest lines of each engine, it is already the end).
+    @Test func onlyAFullPageThatMovedTheCursorAsksAgain() {
+        func more(count: Int, from before: Int, lastSeq: Int) -> Bool {
+            var feed = TailFeed()
+            feed.apply(page([], lastSeq: before))  // the cursor the ask started from
+            let asked = TailPage(lines: (0..<count).map { line(before + 1 + $0) }, lastSeq: lastSeq)
+            feed.apply(asked)
+            return feed.hasMore(after: asked, from: before, limit: 500)
+        }
+        #expect(more(count: 500, from: 45, lastSeq: 545))
+        #expect(!more(count: 499, from: 45, lastSeq: 544))  // not full: nothing more is waiting
+        #expect(!more(count: 500, from: 0, lastSeq: 500))  // the first ask
+        // A host that keeps answering full pages of lines already seen, without moving its cursor.
+        var stuck = TailFeed()
+        stuck.apply(page([], lastSeq: 600))
+        let again = TailPage(lines: (1...500).map { line($0) }, lastSeq: 600)
+        stuck.apply(again)
+        #expect(!stuck.hasMore(after: again, from: 600, limit: 500))
     }
 }

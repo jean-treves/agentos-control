@@ -71,4 +71,12 @@ nonisolated struct TailFeed: Equatable, Sendable {
         }
         lastSeq = max(lastSeq, page.lastSeq, page.lines.last?.seq ?? 0)
     }
+
+    /// Whether to ask again at once, after `apply(page)` of an ask that started from cursor `before`: the page was
+    /// full, so more may be waiting, and it moved the cursor (a host that keeps answering full pages without moving
+    /// on is not followed forever). Never after the first ask (cursor 0): that page is the newest lines of each
+    /// engine, already the end of the journal.
+    func hasMore(after page: TailPage, from before: Int, limit: Int) -> Bool {
+        before > 0 && page.lines.count == limit && lastSeq > before
+    }
 }
