@@ -13,6 +13,8 @@ final class PitchFlow {
     private(set) var busy = false
     /// Why the last step did nothing (the host's refusal, Touch ID not confirmed, host unreachable).
     private(set) var problem: String?
+    /// What JT should know that is not an error (an answer the host took after the app gave up).
+    private(set) var notice: String?
 
     private static func isBlank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -46,18 +48,32 @@ final class PitchFlow {
         }
     }
 
-    /// What JT typed stays in the box when the host did not take it.
+    /// What JT typed stays in the box when the host did not take it. The app gives up at 200 s while the
+    /// host's jurors may take 180 s each, so a failed send reads the session back before it lets JT send
+    /// again: an answer that landed after the timeout must not become a second JT turn and one more round.
     func send(using model: ControlModel) async {
         guard canAnswer, let id = session?.id else { return }
         busy = true
         defer { busy = false }
         problem = nil
+        notice = nil
         if let next = await model.answerPitch(id, text: answer) {
             session = next
             answer = ""
         } else {
             problem = model.failureReason
+            await readBack(id, after: session?.turns.count ?? 0, using: model)
         }
+    }
+
+    /// The host's session after a failed send; unreadable (host still busy, down): left as it is.
+    private func readBack(_ id: String, after turnCount: Int, using model: ControlModel) async {
+        guard let fresh = try? await model.client.pitch(id: id) else { return }
+        session = fresh
+        guard fresh.turns.count > turnCount else { return }
+        answer = ""
+        problem = nil
+        notice = "La réponse était passée malgré l'erreur : la séance est relue, rien à renvoyer."
     }
 
     func requestVerdict(using model: ControlModel) async {
@@ -65,6 +81,7 @@ final class PitchFlow {
         busy = true
         defer { busy = false }
         problem = nil
+        notice = nil
         if let next = await model.requestPitchVerdict(id) {
             session = next
         } else {
@@ -100,9 +117,13 @@ struct PitchView: View {
             if let session = flow.session { exchange(session) } else { setup }
             if flow.busy { ProgressView("Le jury réfléchit…") }
             if let problem = flow.problem { Text(verbatim: problem).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
+            if let notice = flow.notice { Text(verbatim: notice).font(.caption).foregroundStyle(.secondary) }
         }
         .padding()
         .frame(minWidth: 640, minHeight: 540)
+        // The grand jury takes minutes: Esc must not drop the window on a verdict about to arrive (the host
+        // writes the note either way, T8.7-fix F2). « Fermer » stays JT's explicit way out.
+        .interactiveDismissDisabled(flow.isDeliberating)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
         .task(id: flow.session?.verdictRunId) { await flow.pollVerdict(using: model) }
     }

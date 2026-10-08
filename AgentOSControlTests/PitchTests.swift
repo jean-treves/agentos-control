@@ -32,7 +32,8 @@ nonisolated private struct PitchHost {
 
     @MainActor func model(
         present: Bool = true, start: (Int, String) = (200, PitchHost.first),
-        answer: (Int, String) = (200, PitchHost.answered), verdict: (Int, String) = (200, PitchHost.deliberating),
+        answer: (Int, String) = (200, PitchHost.answered), answerTimesOut: Bool = false,
+        verdict: (Int, String) = (200, PitchHost.deliberating),
         reads readAnswers: [(Int, String)] = [(200, PitchHost.first)]
     ) -> ControlModel {
         let (recorder, prompts, reads) = (recorder, prompts, reads)
@@ -44,7 +45,9 @@ nonisolated private struct PitchHost {
                 var (status, body) = (404, "{}")
                 switch (request.httpMethod ?? "", request.url?.path() ?? "") {
                 case ("POST", "/api/pitch/sessions"): (status, body) = start
-                case ("POST", "/api/pitch/sessions/p_0123456789/answer"): (status, body) = answer
+                case ("POST", "/api/pitch/sessions/p_0123456789/answer"):
+                    if answerTimesOut { throw URLError(.timedOut) }  // the host may have gone on all the same
+                    (status, body) = answer
                 case ("POST", "/api/pitch/sessions/p_0123456789/verdict"): (status, body) = verdict
                 case ("GET", "/api/pitch/sessions/p_0123456789"):
                     (status, body) = readAnswers[min(await reads.next(), readAnswers.count - 1)]
@@ -128,6 +131,32 @@ nonisolated private struct PitchHost {
                               transport: { _ in throw URLError(.timedOut) })
         await flow.send(using: ControlModel(client: dead, presence: HumanPresence { _ in true }, notifier: nil, socket: nil))
         #expect(flow.answer == "Le mien." && flow.session?.turns.count == 3)
+        #expect(flow.problem?.contains("Le host a peut-être agi") == true)
+    }
+
+    /// Review F6: the app gives up at 200 s, the host's three jurors may take 180 s each: the answer can
+    /// land after the timeout, and sending it again would add a second JT turn and one more round.
+    @Test func anAnswerTheHostTookAfterTheTimeoutIsReadBackNotResent() async {
+        let host = PitchHost()
+        let model = host.model(answerTimesOut: true, reads: [(200, PitchHost.answered)])
+        let flow = await begun(host, model)
+        flow.answer = "Le mien."
+        await flow.send(using: model)
+        #expect(flow.session?.turns.last?.speaker == "JT" && flow.answer.isEmpty && !flow.canAnswer)
+        #expect(flow.problem == nil && flow.notice?.contains("rien à renvoyer") == true)
+        let paths = await host.paths()
+        #expect(paths.filter { $0.hasSuffix("/answer") }.count == 1)  // one attempt, none after the read-back
+        #expect(paths.last == "GET /api/pitch/sessions/p_0123456789")
+    }
+
+    @Test func anAnswerTheHostDidNotTakeStaysInTheBoxToBeSentAgain() async {
+        let host = PitchHost()
+        let model = host.model(answerTimesOut: true, reads: [(200, PitchHost.first)])  // read back: unchanged
+        let flow = await begun(host, model)
+        flow.answer = "Le mien."
+        await flow.send(using: model)
+        #expect(flow.answer == "Le mien." && flow.canAnswer && flow.notice == nil)
+        #expect(flow.session?.turns.count == 3)
         #expect(flow.problem?.contains("Le host a peut-être agi") == true)
     }
 

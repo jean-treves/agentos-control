@@ -413,6 +413,6 @@ nonisolated struct PitchSession: Decodable, Sendable, Hashable, Identifiable {
     let verdict: String?
     /// The vault note, written when the verdict is in.
     let note: String?
-    /// Why the last grand jury run did not abort (quota spent, killed): JT may ask again.
+    /// Why the last grand jury run did not succeed (quota spent, killed): JT may ask again.
     let verdictError: String?
 }
