@@ -6,7 +6,7 @@ import SwiftUI
 /// section is on screen, from the cursor the previous answer gave.
 struct DirectView: View {
     static let pollInterval = Duration.seconds(3)
-    /// The host's cap per ask. The first ask (cursor 0) gets this many of the newest lines.
+    /// The host's cap per ask. The first ask (cursor 0) gets up to this many of the newest lines per engine.
     static let pageSize = 500
 
     @Environment(ControlModel.self) private var model

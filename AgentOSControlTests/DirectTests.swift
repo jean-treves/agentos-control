@@ -191,7 +191,8 @@ import Testing
             window.contentView = nil
             window.close()
         }
-        for _ in 0..<100 where await recorder.requests.count < 3 { try? await Task.sleep(for: .milliseconds(100)) }
+        // Under two intervals: with the loop the third ask lands at about 3 s, without it at the poll after (about 6 s).
+        for _ in 0..<50 where await recorder.requests.count < 3 { try? await Task.sleep(for: .milliseconds(100)) }
         try? await Task.sleep(for: .milliseconds(500))  // room for a fourth ask, which must not come
         let queries = await recorder.requests.map { "\($0.url?.path() ?? "")?\($0.url?.query() ?? "")" }
         #expect(queries == [
