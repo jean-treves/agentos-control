@@ -13,8 +13,17 @@ nonisolated enum ApprovalOrigin {
     /// (JT clicked « Relancer avec ce mandat » meaning to refuse, E2E 32): the buttons say what happens.
     static func isOutOfMandate(_ approval: Approval) -> Bool { approval.actionClass == "out_of_mandate" }
 
-    /// Refusing is the likely answer: its label is the same on the card and in the banner.
+    /// A `network` request (T8.4d): approving opens the rule for this run only, denying leaves it shut, and the run goes
+    /// on either way; nothing is relaunched. It wins over out of mandate: nothing stops and no brief is drafted there.
+    static func isNetwork(_ approval: Approval) -> Bool { approval.capability == "network" }
+
+    /// Refusing is the likely answer out of mandate; on a network card the run goes on too. Its label is the same on
+    /// the card and in the banner.
     static let refuseLabel = "Refuser : le run continue sans"
+    static let allowHostLabel = "Autoriser cet hôte : le run continue (Touch ID)"
+    /// The banner's button for a network request: shorter than the card's, but it still says the run continues.
+    static let allowHostBannerLabel = "Autoriser : le run continue (Touch ID)"
+    static let networkNote = "La règle s'ouvre pour ce run seulement ; rien n'est relancé."
     /// The banner's button for `approve`: shorter than the card's label, but it still says the run stops.
     static let widenBannerLabel = "Élargir : arrêter le run (Touch ID)"
 
@@ -32,9 +41,19 @@ nonisolated enum ApprovalOrigin {
     nonisolated struct Wording: Equatable, Sendable {
         let choices: [Choice]
         let note: String?
+        /// One button above the other: the labels are too long for two side by side in the menu bar popover.
+        var stacked = false
     }
 
     static func wording(for approval: Approval) -> Wording {
+        if isNetwork(approval) {
+            // Neither answer stops the run, so neither is destructive; the host asked, JT allows or not.
+            return Wording(
+                choices: [
+                    Choice(title: allowHostLabel, approves: true, prominent: true, destructive: false),
+                    Choice(title: refuseLabel, approves: false, prominent: false, destructive: false),
+                ], note: networkNote, stacked: true)
+        }
         guard isOutOfMandate(approval) else {
             return Wording(
                 choices: [
@@ -49,11 +68,13 @@ nonisolated enum ApprovalOrigin {
                 Choice(
                     title: "Élargir le mandat : arrêter le run, nouveau brief (Touch ID)",
                     approves: true, prominent: false, destructive: false),
-            ], note: "Le brief élargi attendra ta validation dans Commandes (volet des briefs).")
+            ], note: "Le brief élargi attendra ta validation dans Commandes (volet des briefs).", stacked: true)
     }
 
-    /// What Touch ID says for `approve`: out of mandate it stops the run, so it does not say « approuver ».
+    /// What Touch ID says for `approve`: out of mandate it stops the run, so it does not say « approuver »; for a
+    /// network request it opens the rule for this run and the run goes on.
     static func approveReason(_ approval: Approval) -> String {
+        if isNetwork(approval) { return "autoriser cet hôte pour ce run : le run continue" }
         let what = approval.capability ?? "une action"
         return isOutOfMandate(approval)
             ? "élargir le mandat de « \(what) » : le run s'arrête" : "approuver « \(what) » pour AgentOS"

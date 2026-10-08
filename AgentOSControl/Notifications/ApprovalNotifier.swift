@@ -14,8 +14,9 @@ protocol ApprovalNotifying: AnyObject {
 }
 
 /// One notification per pending approval (identifier = approval id), category `APPROVAL` with `APPROVE` and
-/// `DENY`; an out-of-mandate one (decision D16) has category `OUT_OF_MANDATE` with `OUT_DENY` and `OUT_WIDEN`,
-/// buttons that say what the host's two decisions do. The delegate is mandatory: without it macOS hides banners
+/// `DENY`; an out-of-mandate one (decision D16) has category `OUT_OF_MANDATE` with `OUT_DENY` and `OUT_WIDEN`, and a
+/// network one (T8.4d) category `NETWORK` with `NET_ALLOW` and `NET_DENY`: buttons that say what the host's two
+/// decisions do. The delegate is mandatory: without it macOS hides banners
 /// while the app is frontmost and never reports the chosen action (macos-app-facts.md).
 final class ApprovalNotifier: NSObject, UNUserNotificationCenterDelegate, ApprovalNotifying {
     nonisolated static let categoryID = "APPROVAL"
@@ -26,14 +27,18 @@ final class ApprovalNotifier: NSObject, UNUserNotificationCenterDelegate, Approv
     nonisolated static let outOfMandateCategoryID = "OUT_OF_MANDATE"
     nonisolated static let widenID = "OUT_WIDEN"
     nonisolated static let outDenyID = "OUT_DENY"
+    /// A network request: allow the host for this run, or leave it shut; the run goes on either way.
+    nonisolated static let networkCategoryID = "NETWORK"
+    nonisolated static let netAllowID = "NET_ALLOW"
+    nonisolated static let netDenyID = "NET_DENY"
 
     /// What a click on a notification asks for: its buttons decide, its body opens the app on the card.
     enum Route { case approve, deny, open, ignore }
 
     nonisolated static func route(_ actionIdentifier: String) -> Route {
         switch actionIdentifier {
-        case Self.approveID, Self.widenID: .approve
-        case Self.denyID, Self.outDenyID: .deny
+        case Self.approveID, Self.widenID, Self.netAllowID: .approve
+        case Self.denyID, Self.outDenyID, Self.netDenyID: .deny
         case UNNotificationDefaultActionIdentifier: .open
         default: .ignore
         }
@@ -61,10 +66,16 @@ final class ApprovalNotifier: NSObject, UNUserNotificationCenterDelegate, Approv
         let widen = UNNotificationAction(
             identifier: Self.widenID, title: ApprovalOrigin.widenBannerLabel, options: [.authenticationRequired])
         let outDeny = UNNotificationAction(identifier: Self.outDenyID, title: ApprovalOrigin.refuseLabel, options: [])
+        // Network: both answers let the run go on, so neither is destructive; allowing asks Touch ID, as the card.
+        let netAllow = UNNotificationAction(
+            identifier: Self.netAllowID, title: ApprovalOrigin.allowHostBannerLabel, options: [.authenticationRequired])
+        let netDeny = UNNotificationAction(identifier: Self.netDenyID, title: ApprovalOrigin.refuseLabel, options: [])
         return [
             UNNotificationCategory(identifier: Self.categoryID, actions: [approve, deny], intentIdentifiers: []),
             UNNotificationCategory(
                 identifier: Self.outOfMandateCategoryID, actions: [outDeny, widen], intentIdentifiers: []),
+            UNNotificationCategory(
+                identifier: Self.networkCategoryID, actions: [netAllow, netDeny], intentIdentifiers: []),
         ]
     }
 
@@ -89,8 +100,10 @@ final class ApprovalNotifier: NSObject, UNUserNotificationCenterDelegate, Approv
         content.subtitle = context?.summary ?? ""
         content.body = String((approval.target ?? "").prefix(120))
         content.sound = .default
-        let outOfMandate = ApprovalOrigin.isOutOfMandate(approval)
-        content.categoryIdentifier = outOfMandate ? Self.outOfMandateCategoryID : Self.categoryID
+        // Network wins over out of mandate, as on the card.
+        content.categoryIdentifier = ApprovalOrigin.isNetwork(approval)
+            ? Self.networkCategoryID
+            : ApprovalOrigin.isOutOfMandate(approval) ? Self.outOfMandateCategoryID : Self.categoryID
         return content
     }
 

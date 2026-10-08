@@ -95,6 +95,7 @@ Chaque demande dit qui la pose : moteur, modèle de l'exécutant (« gemma via H
 « remontée par l'arbitre » avec sa raison. Une demande posée pendant une conversation en modification porte
 « Conversation avec Sonnet ». Hors mandat : Refuser (le run continue sans, bouton mis en avant) ou Élargir le
 mandat (le run s'arrête, un brief élargi attend ta validation dans Commandes, volet des briefs).
+Réseau : une demande « network » propose d'autoriser cet hôte (**Touch ID**) ou de refuser ; le run continue dans les deux cas, la règle ne s'ouvre que pour ce run et rien n'est relancé.
 
 ## Arbitre
 Sonnet 5.5, appelé seulement pour une demande « confirm » dans le mandat, en Accepter les diffs ou Auto. Il

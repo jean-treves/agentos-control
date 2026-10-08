@@ -138,7 +138,7 @@ import UserNotifications
 
     @MainActor @Test func bothCategoriesAreRegisteredWithUniqueActions() {
         let categories = ApprovalNotifier.categories()
-        #expect(Set(categories.map(\.identifier)) == ["APPROVAL", "OUT_OF_MANDATE"])
+        #expect(Set(categories.map(\.identifier)) == ["APPROVAL", "OUT_OF_MANDATE", "NETWORK"])
         let ordinary = categories.first { $0.identifier == "APPROVAL" }
         #expect(ordinary?.actions.map(\.identifier) == ["APPROVE", "DENY"])
         let out = categories.first { $0.identifier == "OUT_OF_MANDATE" }

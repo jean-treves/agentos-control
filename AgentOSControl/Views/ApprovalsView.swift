@@ -75,9 +75,9 @@ struct ApprovalRow: View {
             }
             let wording = ApprovalOrigin.wording(for: state.approval)
             HStack {
-                if ApprovalOrigin.isOutOfMandate(state.approval) {
-                    // Stacked, the likely answer on top, and the phase under the buttons: beside them the row would be
-                    // wider than the menu bar popover that shows this card too.
+                if wording.stacked {
+                    // Stacked, the highlighted answer on top, and the phase under the buttons: beside them the row would
+                    // be wider than the menu bar popover that shows this card too.
                     VStack(alignment: .leading) {
                         buttons(wording)
                         phaseIndicator
