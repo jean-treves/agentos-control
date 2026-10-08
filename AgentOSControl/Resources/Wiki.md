@@ -36,6 +36,12 @@ Chaque exécution d'un agent : source, statut, durée, journal. Un run appartien
 ## Direct
 Le journal d'AgentOS en direct, comme agentos tail dans tmux : deux colonnes, Claude et Hermès, une ligne par événement (heure, run, type, résumé), relues toutes les 3 s tant que la section est ouverte, en rouge pour les refus, les erreurs, le budget et le disjoncteur, en vert pour le début et la fin d'un run, et un clic sur une ligne copie l'identifiant du run.
 
+## Diffs
+Ce que les agents changent en ce moment dans un dépôt (un projet du registre ou un worktree), comme git diff HEAD : les fichiers les plus récemment modifiés d'abord, les fichiers non suivis en fichiers neufs, vert pour les ajouts et rouge pour les suppressions, relu toutes les 3 s tant que la section est ouverte et redessiné seulement quand le diff change ; les fichiers qui ressemblent à des secrets (.env, clés, config.yaml) sont listés sans leur contenu, et « tronqué » dit que des fichiers ou des lignes ont été coupés.
+
+## Commits
+Les commits qui arrivent sur la branche d'un dépôt, le plus récent d'abord (auteur, heure, fichiers et lignes changés), relus toutes les 3 s depuis le dernier vu : un nouveau commit est surligné un instant, et un clic sur un commit déplie son patch, masqué comme celui des Diffs.
+
 ## Tâches
 Le travail confié aux agents. « En cours » par défaut ; « Toutes » montre aussi l'historique (terminées, tuées, annulées, échouées).
 

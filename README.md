@@ -35,6 +35,12 @@ human where they are, and the approve path must prove a human is actually there.
   the same code as the panes: the host does the engine inference and the masking, the app only lays out). It asks
   every 3 s while on screen from the cursor of the last answer, keeps 300 lines per engine and follows the end
   until you scroll up. A click copies the line's run id (8 characters, for `agentos tail <run>`).
+- Diffs and Commits show what the agents change in a repository (a registry project or a worktree, chosen from a
+  picker that remembers the last choice): the `git diff HEAD` of its working tree, the files most recently modified
+  first, untracked files as new files, drawn as a terminal and redrawn only when the host's `version` changes; and
+  the commits that land on its branch, newest first, polled from the newest sha seen, a new one highlighted, a click
+  opening its stat and patch. The host (`/api/diff`, `/api/commits`) redacts every line and lists secret-looking
+  files (`.env*`, keys, `config.yaml`) without their content; both sections poll every 3 s while on screen.
 - Runs ▸ Ménage… lists what Haiku proposes to tidy (worktrees and temp folders of finished runs, and how many
   are kept on purpose); « Appliquer » asks for Touch ID and the host applies the frozen list once (a second apply
   is refused; the first report stays on screen). The two cleanup commands are not in the Commands tab: the list
@@ -66,7 +72,7 @@ Requirements: macOS 26+, Xcode 26+, XcodeGen. No third-party dependency; ad hoc 
 
 | Measure | Value |
 |---|---|
-| Unit tests (Swift Testing, simulated host, Keychain and Touch ID) | 366 tests in 40 suites, all green (re-run 2026-10-08) |
+| Unit tests (Swift Testing, simulated host, Keychain and Touch ID) | 382 tests in 41 suites, all green (re-run 2026-10-08) |
 | Resident memory, installed app with live polling (`ps -o rss=`) | 88.8 MB, flat over 2 minutes (a bare `MenuBarExtra` app measures 81 to 84 MB on the same Mac: shared SwiftUI/AppKit pages) |
 | Physical footprint (`footprint`), the app's own memory | 19 MB, flat over 2 minutes |
 | End to end (E2E-17, 2026-09-24): governed Claude run asks to run a shell command | notification shown 0.5 s after the request; Approve → Touch ID → decision sent 0.7 s after the click; receipt `decider: human:jean`; the run went on to its next tool call |

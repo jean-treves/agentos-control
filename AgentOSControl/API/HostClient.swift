@@ -126,6 +126,23 @@ actor HostClient {
         try await get(TailPage.self, "/api/tail", query: ["after_seq": "\(afterSeq)", "limit": "\(limit)"])
     }
 
+    /// The repositories Diffs and Commits can show: the registry's projects, then the worktrees (kernel/diff_feed.py).
+    func diffRepos() async throws(HostError) -> [DiffRepo] {
+        try await get([DiffRepo].self, "/api/diff/repos")
+    }
+
+    /// `git diff HEAD` of a repository plus its untracked files, the most recently modified file first.
+    func diff(repo: String, limit: Int) async throws(HostError) -> DiffSnapshot {
+        try await get(DiffSnapshot.self, "/api/diff", query: ["repo": repo, "limit": "\(limit)"])
+    }
+
+    /// The first-parent commits newer than `after` (a sha; empty: the last `limit`), newest first.
+    func commits(repo: String, after: String, limit: Int) async throws(HostError) -> CommitPage {
+        var query = ["repo": repo, "limit": "\(limit)"]
+        if !after.isEmpty { query["after"] = after }
+        return try await get(CommitPage.self, "/api/commits", query: query)
+    }
+
     func tasks() async throws(HostError) -> [AgentTask] {
         try await get(TasksEnvelope.self, "/api/tasks").tasks
     }
