@@ -102,10 +102,36 @@ nonisolated struct FeedCommit: Decodable, Sendable, Hashable, Identifiable {
     }
 }
 
+/// `GET /api/commits`. With `after` the host answers the commits that follow it, the oldest first (so a burst larger
+/// than a page is walked without skipping any), newest first inside the page; `head` is HEAD, so a page whose newest
+/// commit is not `head` leaves more to ask. `reset` says `after` is no ancestor of HEAD (a rewrite, another branch):
+/// the page is then the newest commits and replaces the list.
 nonisolated struct CommitPage: Decodable, Sendable, Hashable {
     let repo: String
     let head: String
+    let branch: String
+    let reset: Bool
     let commits: [FeedCommit]
+
+    init(repo: String, head: String, branch: String = "", reset: Bool = false, commits: [FeedCommit]) {
+        self.repo = repo
+        self.head = head
+        self.branch = branch
+        self.reset = reset
+        self.commits = commits
+    }
+
+    private enum CodingKeys: String, CodingKey { case repo, head, branch, reset, commits }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            repo: try container.decode(String.self, forKey: .repo), head: try container.decode(String.self, forKey: .head),
+            // A host that predates them knows neither the branch nor a reset.
+            branch: try container.decodeIfPresent(String.self, forKey: .branch) ?? "",
+            reset: try container.decodeIfPresent(Bool.self, forKey: .reset) ?? false,
+            commits: try container.decode([FeedCommit].self, forKey: .commits))
+    }
 }
 
 /// Which repository a section opens on: the one chosen last time while the host still lists it, else the first.
@@ -128,26 +154,54 @@ nonisolated struct DiffState: Equatable, Sendable {
 }
 
 /// The commit list of one repository, newest first, and the cursor of the next ask (`after=<newest>`). Pure: the
-/// view polls, this folds. The first load is not news; a commit that arrives later is highlighted until cleared.
+/// view polls, this folds. The first load is not news; a commit that arrives later is highlighted until cleared,
+/// and a restart (a rewritten history, another branch) is never news.
 nonisolated struct CommitsFeed: Equatable, Sendable {
     static let capacity = 200
 
     private(set) var commits: [FeedCommit] = []
     private(set) var fresh: Set<String> = []
     private(set) var expanded: Set<String> = []
+    /// The branch the list belongs to, `nil` before the first page; `""` for a host that does not say.
+    private(set) var branch: String?
     private var loaded = false
 
     /// The newest commit held: what the next ask is `after`.
     var newest: String? { commits.first?.sha }
 
-    mutating func apply(_ page: CommitPage) {
-        let known = Set(commits.map(\.sha))
-        // The host answers newest first and a commit it already sent (a poll that raced, a cursor git did not
-        // know and answered with the last commits) is skipped by sha.
-        let arrived = page.commits.filter { !known.contains($0.sha) }
-        commits = Array((arrived + commits).prefix(Self.capacity))
-        if loaded { fresh.formUnion(arrived.map(\.sha)) }
+    /// Folds a page in. Returns whether the caller must ask again from scratch (`after` empty): the branch changed
+    /// under the cursor, so the list was emptied and the page is dropped.
+    @discardableResult mutating func apply(_ page: CommitPage) -> Bool {
+        if let branch, !page.branch.isEmpty, branch != page.branch {
+            self = CommitsFeed(branch: page.branch, expanded: expanded)
+            return true
+        }
+        if page.reset {  // the host says the cursor is no ancestor of HEAD: this page is the new list
+            commits = Array(page.commits.prefix(Self.capacity))
+            fresh = []
+        } else {
+            let known = Set(commits.map(\.sha))
+            // The host answers newest first and a commit it already sent (a poll that raced) is skipped by sha.
+            let arrived = page.commits.filter { !known.contains($0.sha) }
+            commits = Array((arrived + commits).prefix(Self.capacity))
+            if loaded { fresh.formUnion(arrived.map(\.sha)) }
+        }
+        branch = page.branch
         loaded = true
+        return false
+    }
+
+    private init(branch: String, expanded: Set<String>) {
+        self.branch = branch
+        self.expanded = expanded
+    }
+
+    init() {}
+
+    /// Whether to ask again at once, after `apply(page)` of an ask for `limit` commits: the page was full and does not
+    /// reach HEAD, so a burst is still waiting (a restart is whole, and a page that ends at HEAD is caught up).
+    func hasMore(after page: CommitPage, limit: Int) -> Bool {
+        !page.reset && page.commits.count == limit && newest != page.head
     }
 
     mutating func clearFresh() { fresh = [] }

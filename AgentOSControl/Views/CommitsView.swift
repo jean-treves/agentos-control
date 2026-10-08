@@ -6,8 +6,11 @@ struct CommitsView: View {
     static let pollInterval = Duration.seconds(3)
     /// The first ask: the last commits.
     static let firstPage = 20
-    /// An ask with a cursor: more than a first page, so a burst of commits between two polls leaves no gap.
+    /// An ask with a cursor. The host answers the commits that follow it, oldest first, so a burst larger than this is
+    /// walked: a full page that does not reach HEAD is followed at once by an ask from its newest commit.
     static let cursorPage = 50
+    /// Asks in one poll: a burst of 500 commits is caught up in one go, the rest at the next poll (nothing is skipped).
+    static let maxAsks = 10
     /// How long a new commit stays highlighted.
     static let highlight = Duration.seconds(6)
 
@@ -68,11 +71,15 @@ private struct CommitsPane: View {
     }
 
     private func refresh() async {
-        let after = feed.newest ?? ""
         do {
-            let page = try await model.client.commits(
-                repo: repo, after: after, limit: after.isEmpty ? CommitsView.firstPage : CommitsView.cursorPage)
-            feed.apply(page)
+            for _ in 0..<CommitsView.maxAsks {
+                let after = feed.newest ?? ""
+                let limit = after.isEmpty ? CommitsView.firstPage : CommitsView.cursorPage
+                let page = try await model.client.commits(repo: repo, after: after, limit: limit)
+                // True: the branch changed, the list was emptied and this page dropped: ask again from scratch.
+                if feed.apply(page) { continue }
+                if !feed.hasMore(after: page, limit: limit) { break }
+            }
             error = nil
         } catch {
             self.error = error.localizedDescription
