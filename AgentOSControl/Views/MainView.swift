@@ -48,6 +48,7 @@ struct MainView: View {
         case .direct: DirectView()
         case .diffs: DiffsView()
         case .commits: CommitsView()
+        case .modifs: ModifsView()
         case .tasks: TasksView()
         case .memory: MemoryView()
         case .storage: StorageView()
@@ -59,7 +60,7 @@ struct MainView: View {
 
 /// Sidebar sections, in display order.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
-    case overview, conversation, commands, approvals, runs, direct, diffs, commits, tasks, memory, storage, jobs, wiki
+    case overview, conversation, commands, approvals, runs, direct, diffs, commits, modifs, tasks, memory, storage, jobs, wiki
 
     var id: String { rawValue }
 
@@ -73,6 +74,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .direct: "Direct"
         case .diffs: "Diffs"
         case .commits: "Commits"
+        case .modifs: "Modifs"
         case .tasks: "Tâches"
         case .memory: "Mémoire"
         case .storage: "Stockage"
@@ -91,6 +93,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .direct: "waveform.path.ecg"
         case .diffs: "plusminus"
         case .commits: "arrow.triangle.branch"
+        case .modifs: "pencil.line"
         case .tasks: "checklist"
         case .memory: "brain"
         case .storage: "internaldrive"

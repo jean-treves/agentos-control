@@ -214,6 +214,20 @@ func makeClient(
         #expect(url?.query() == "after=7")
     }
 
+    @Test func decodesEditsWithDiffLinesWithoutAFileKey() async throws {
+        let body = """
+        {"events":[{"seq":12,"ts":"2026-10-12T14:03:22Z","session":"a1b2c3d4","project":"AgentOS","cwd":"/Users/jean/x",
+          "file":"kernel/edit_feed.py","tool":"Edit","op":"update",
+          "lines":[{"kind":"hunk","text":"@@ -12,3 +12,4 @@"},{"kind":"ctx","text":" x"},{"kind":"del","text":"-old"},{"kind":"add","text":"+new"}],
+          "truncated":false,"masked":false}],"last_seq":12}
+        """
+        let page = try await makeClient(body: body, recorder: recorder).edits(afterSeq: 5, limit: 200)
+        #expect(page.lastSeq == 12 && page.events.map(\.seq) == [12])
+        #expect(page.events[0].lines.map(\.kind) == ["hunk", "ctx", "del", "add"] && page.events[0].lines[0].file == nil)
+        #expect(page.events[0].file == "kernel/edit_feed.py" && !page.events[0].truncated && !page.events[0].masked)
+        #expect(await recorder.requests.first?.url?.query() == "after_seq=5&limit=200")
+    }
+
     @Test func decodesJournalAndKeepsEventsWithOddPayloads() async throws {
         let events = try await makeClient(body: Fixture.journal, recorder: recorder)
             .journal(afterSeq: 39, runID: "run_0123456789abcdef0123456789abcdef")

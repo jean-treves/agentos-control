@@ -126,6 +126,11 @@ actor HostClient {
         try await get(TailPage.self, "/api/tail", query: ["after_seq": "\(afterSeq)", "limit": "\(limit)"])
     }
 
+    /// The code edits agents made (kernel/edit_feed.py): the newest `limit` for `afterSeq` 0, else the next ones.
+    func edits(afterSeq: Int, limit: Int) async throws(HostError) -> EditsPage {
+        try await get(EditsPage.self, "/api/edits", query: ["after_seq": "\(afterSeq)", "limit": "\(limit)"])
+    }
+
     /// The repositories Diffs and Commits can show: the registry's projects, then the worktrees (kernel/diff_feed.py).
     func diffRepos() async throws(HostError) -> [DiffRepo] {
         try await get([DiffRepo].self, "/api/diff/repos")

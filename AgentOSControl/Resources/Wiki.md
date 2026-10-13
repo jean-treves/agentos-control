@@ -42,6 +42,9 @@ Ce que les agents changent en ce moment dans un dépôt (un projet du registre o
 ## Commits
 Les commits qui arrivent sur la branche d'un dépôt, le plus récent d'abord (auteur, heure, fichiers et lignes changés), relus toutes les 3 s depuis le dernier vu : un nouveau commit est surligné un instant, et un clic sur un commit déplie son patch, masqué comme celui des Diffs.
 
+## Modifs
+Les modifications de code que les agents font au fil de l'eau, en une seule colonne, la plus récente en bas : un titre par projet, puis pour chaque édition le fichier, l'outil, l'heure et la session, et ses lignes de diff (vert pour les ajouts, rouge pour les suppressions), relues toutes les 3 s depuis la dernière vue ; « (contenu masqué) » signale un fichier qui ressemble à un secret et « … tronqué » un diff coupé par le host.
+
 ## Tâches
 Le travail confié aux agents. « En cours » par défaut ; « Toutes » montre aussi l'historique (terminées, tuées, annulées, échouées).
 
