@@ -259,6 +259,21 @@ final class ControlModel {
         }
     }
 
+    /// Touch ID naming the brief, then the host moves it to the vault's `_corbeille` folder: the path it
+    /// went to, or nil when JT did not confirm or the host refused (validated, launched: see `failureReason`).
+    func deleteBrief(_ name: String) async -> String? {
+        lastError = nil  // a refused Touch ID must not show an older error
+        guard await presence.verify("supprimer le brief « \(name) »") else { return nil }
+        do {
+            let trash = try await client.deleteBrief(name)
+            lastError = nil
+            return trash
+        } catch {
+            report(error)
+            return nil
+        }
+    }
+
     /// The delegation of a conversation's cards (spec §17.13, D34): one host call creates, seals and launches
     /// every brief. Nothing leaves without the review (`DelegationFlow` shows each card in full first); here a
     /// card the host would refuse (`yolo`) stops before Touch ID, and the prompt names how many briefs start.

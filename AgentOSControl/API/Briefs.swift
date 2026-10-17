@@ -15,6 +15,9 @@ nonisolated struct BriefSummary: Decodable, Sendable, Hashable, Identifiable {
 
     var id: String { name }
     var isValidated: Bool { status == "validé" }
+    /// What the host's `DELETE /api/briefs/{name}` accepts: a draft or an abandoned brief, never a
+    /// sealed or launched one (kernel/briefs.py `DELETABLE`); the row shows « Supprimer » to these alone.
+    var isDeletable: Bool { status == "brouillon" || status == "abandonné" }
 }
 
 /// `GET /api/briefs/{name}`: the whole note (header included) and its seal (spec §17.4).
@@ -29,3 +32,5 @@ nonisolated struct BriefDetail: Decodable, Sendable, Hashable, Identifiable {
 
 nonisolated struct BriefsEnvelope: Decodable { let briefs: [BriefSummary] }
 nonisolated struct BriefValidation: Decodable { let sha256: String }
+/// `DELETE /api/briefs/{name}`: where the note went, relative to the vault (`…/passover/_corbeille/<name>`).
+nonisolated struct BriefDeletion: Decodable { let trash: String }

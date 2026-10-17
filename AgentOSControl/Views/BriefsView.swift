@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Pending briefs (spec §17.4): read, edit a draft, validate (Touch ID), launch a validated one.
+/// Pending briefs (spec §17.4): read, edit a draft, validate (Touch ID), launch a validated one, or move a
+/// draft to the vault's `_corbeille` folder (Touch ID too; the host keeps the note).
 /// Every field comes from the host (or from a note JT may have pasted): shown as plain text.
 struct BriefsView: View {
     /// The catalogue's `passover` command: « Lancer » appears once T8.5 registers it.
@@ -35,6 +36,9 @@ struct BriefsView: View {
                     Button("Valider") { run { await validate(brief.name, shown: brief.sha256) } }.disabled(busy)
                 } else if let passover {
                     Button("Lancer") { run { await launch(passover, brief.name) } }.disabled(busy)
+                }
+                if brief.isDeletable {  // the host refuses the others (sealed, launched): no dead button
+                    Button("Supprimer", role: .destructive) { run { await delete(brief.name) } }.disabled(busy)
                 }
             }
         }
@@ -108,6 +112,12 @@ struct BriefsView: View {
         message = await model.validateBrief(name, shown: shown)
             ? "\(name) : validé, sha256 au journal"
             : model.failureReason
+        await load()
+    }
+
+    /// Touch ID in the model; the note is moved to the vault's corbeille, never destroyed.
+    private func delete(_ name: String) async {
+        message = await model.deleteBrief(name).map { "\(name) : déplacé dans \($0)" } ?? model.failureReason
         await load()
     }
 

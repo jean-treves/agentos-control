@@ -115,4 +115,51 @@ import Testing
         #expect(ApprovalOrigin.engines([approval, Approval(id: "b", ts: 0, capability: nil, target: nil,
                                                            runId: nil, timeoutAt: 0)]) == ["", "hermes-cli"])
     }
+
+    /// « Supprimer » is a DELETE under the token: the host moves the note to the vault's `_corbeille`.
+    @Test func deletingIsADeleteWithTheTokenAndNoBody() async throws {
+        let body = #"{"name":"2026-09-29-dm.md","status":"supprimé","trash":"05-Agent-OS/passover/_corbeille/2026-09-29-dm.md"}"#
+        let trash = try await makeClient(body: body, recorder: recorder).deleteBrief("2026-09-29-dm.md")
+        #expect(trash == "05-Agent-OS/passover/_corbeille/2026-09-29-dm.md")
+        let request = try #require(await recorder.requests.first)
+        #expect(request.httpMethod == "DELETE" && request.url?.path() == "/api/briefs/2026-09-29-dm.md")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
+        #expect(request.httpBody == nil)
+    }
+
+    @MainActor @Test func deletionWithoutPresenceSendsNothing() async {
+        let model = ControlModel(client: makeClient(recorder: recorder),
+                                 presence: HumanPresence { _ in false }, notifier: nil, socket: nil)
+        #expect(await model.deleteBrief("2026-09-29-dm.md") == nil)
+        #expect(await recorder.requests.isEmpty)
+        #expect(model.failureReason == ControlModel.notConfirmed)
+    }
+
+    /// The Touch ID prompt names the brief that leaves the list; only then does the DELETE go out.
+    @MainActor @Test func deletionAsksTouchIDNamingTheBriefThenDeletes() async throws {
+        let body = #"{"name":"2026-09-29-dm.md","status":"supprimé","trash":"05-Agent-OS/passover/_corbeille/2026-09-29-dm.md"}"#
+        let model = ControlModel(client: makeClient(body: body, recorder: recorder),
+                                 presence: HumanPresence { $0 == "supprimer le brief « 2026-09-29-dm.md »" },
+                                 notifier: nil, socket: nil)
+        #expect(await model.deleteBrief("2026-09-29-dm.md") == "05-Agent-OS/passover/_corbeille/2026-09-29-dm.md")
+        #expect(await recorder.requests.first?.httpMethod == "DELETE")
+    }
+
+    /// A refused deletion (409: validated or launched) shows the host's reason, not a missing token.
+    @MainActor @Test func aRefusedDeletionGivesTheReasonToShow() async {
+        let client = makeClient(status: 409, body: #"{"detail":"brief validé : seul un brouillon ou un brief abandonné se supprime"}"#,
+                                recorder: recorder)
+        let model = ControlModel(client: client, presence: HumanPresence { _ in true }, notifier: nil, socket: nil)
+        #expect(await model.deleteBrief("2026-09-29-dm.md") == nil)
+        #expect(model.failureReason == "brief validé : seul un brouillon ou un brief abandonné se supprime (HTTP 409).")
+    }
+
+    /// The host deletes a draft or an abandoned brief only: the row offers « Supprimer » to those alone.
+    @Test func onlyADraftOrAnAbandonedBriefOffersSupprimer() async throws {
+        let row = #"{"name":"%@","title":"T","status":"%@","origin":"app","project":"p","output_mode":"pr","agentic_mode":"auto"}"#
+        let rows = [("a", "brouillon"), ("b", "validé"), ("c", "abandonné"), ("d", "lancé")]
+            .map { String(format: row, $0.0, $0.1) }.joined(separator: ",")
+        let briefs = try await makeClient(body: #"{"briefs":[\#(rows)]}"#, recorder: recorder).briefs()
+        #expect(briefs.map(\.isDeletable) == [true, false, true, false])
+    }
 }

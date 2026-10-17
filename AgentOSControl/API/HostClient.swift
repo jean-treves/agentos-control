@@ -270,6 +270,12 @@ actor HostClient {
         return try decode(BriefValidation.self, try await send("/api/briefs/\(name)/validate", body: body)).sha256
     }
 
+    /// The host moves the note to the vault's `_corbeille` folder (a draft or an abandoned brief only;
+    /// 409 otherwise) and answers with that path, relative to the vault. Nothing is destroyed.
+    func deleteBrief(_ name: String) async throws(HostError) -> String {
+        try decode(BriefDeletion.self, try await send("/api/briefs/\(name)", method: "DELETE")).trash
+    }
+
     // The four calls below work on the host (a worktree, a turn, a merge, several launches): the slow-command
     // timeout, else a 5 s cut-off reads « injoignable » over work that went through.
 
