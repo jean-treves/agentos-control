@@ -5,8 +5,20 @@ import Testing
 
 @Suite struct SidebarTests {
     @Test func sectionsInTheOrderOfSpec16() {
-        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Conversation", "Commandes", "Approbations", "Runs", "Direct", "Diffs", "Commits", "Modifs", "Tâches", "Mémoire", "Stockage", "Veille emploi", "Wiki"])
+        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Système", "Commandes", "Résultats", "Approbations", "Runs", "Tâches", "Direct", "Diffs", "Commits", "Modifs", "Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"])
         #expect(Set(SidebarItem.allCases.map(\.symbol)).count == SidebarItem.allCases.count)
+    }
+
+    /// Three headers, every section under exactly one of them, in the order of the brief.
+    @Test func sectionsAreGroupedUnderThreeHeaders() {
+        #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
+        #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
+            ["Aperçu", "Système", "Commandes", "Résultats", "Approbations", "Runs", "Tâches"],
+            ["Direct", "Diffs", "Commits", "Modifs"],
+            ["Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"],
+        ])
+        #expect(SidebarGroup.allCases.flatMap(\.items).count == SidebarItem.allCases.count)
+        #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")
     }
 
     /// The rows must be tagged with the SidebarItem itself (`id: \.self`), or the `SidebarItem?`
@@ -29,12 +41,14 @@ import Testing
         }
 
         var table: NSTableView?
-        for _ in 0..<50 where table?.selectedRow != 0 {
+        // Row 0 is the « Pilotage » header, so Aperçu is row 1; each header is a row of its own.
+        let overviewRow = 1
+        for _ in 0..<50 where table?.selectedRow != overviewRow {
             try? await Task.sleep(for: .milliseconds(100))
             table = firstTable(in: window.contentView)
         }
-        #expect(table?.numberOfRows == SidebarItem.allCases.count)
-        #expect(table?.selectedRow == 0)
+        #expect(table?.numberOfRows == SidebarItem.allCases.count + SidebarGroup.allCases.count)
+        #expect(table?.selectedRow == overviewRow)
     }
 
     /// A click on an approval's notification switches to Approbations, except while a sheet is open: leaving the

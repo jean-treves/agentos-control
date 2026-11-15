@@ -10,9 +10,15 @@ struct MainView: View {
         NavigationSplitView {
             // id: \.self, not the Identifiable id: the rows must be tagged with the SidebarItem itself, or
             // a click stores a String tag the SidebarItem? binding cannot take and nothing gets selected.
-            List(SidebarItem.allCases, id: \.self, selection: selection) { item in
-                Label(item.title, systemImage: item.symbol)
-                    .badge(item == .approvals ? model.openApprovals.count : 0)
+            List(selection: selection) {
+                ForEach(SidebarGroup.allCases, id: \.self) { group in
+                    Section(group.title) {
+                        ForEach(group.items, id: \.self) { item in
+                            Label(item.title, systemImage: item.symbol)
+                                .badge(item == .approvals ? model.openApprovals.count : 0)
+                        }
+                    }
+                }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
@@ -41,8 +47,10 @@ struct MainView: View {
     @ViewBuilder private func detail(_ item: SidebarItem) -> some View {
         switch item {
         case .overview: OverviewView()
+        case .system: SystemView()
         case .conversation: ConversationView()
         case .commands: CommandsView()
+        case .results: ResultsView()
         case .approvals: ApprovalsView()
         case .runs: RunsView()
         case .direct: DirectView()
@@ -58,17 +66,45 @@ struct MainView: View {
     }
 }
 
-/// Sidebar sections, in display order.
+/// The sidebar's headers, in display order.
+enum SidebarGroup: CaseIterable {
+    case pilotage, code, savoir
+
+    var title: String {
+        switch self {
+        case .pilotage: "Pilotage"
+        case .code: "Code"
+        case .savoir: "Savoir"
+        }
+    }
+
+    /// In `SidebarItem.allCases` order.
+    var items: [SidebarItem] { SidebarItem.allCases.filter { $0.group == self } }
+}
+
+/// Sidebar sections, in display order (grouped under `SidebarGroup`).
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
-    case overview, conversation, commands, approvals, runs, direct, diffs, commits, modifs, tasks, memory, storage, jobs, wiki
+    case overview, system, commands, results, approvals, runs, tasks
+    case direct, diffs, commits, modifs
+    case conversation, memory, storage, jobs, wiki
 
     var id: String { rawValue }
+
+    var group: SidebarGroup {
+        switch self {
+        case .overview, .system, .commands, .results, .approvals, .runs, .tasks: .pilotage
+        case .direct, .diffs, .commits, .modifs: .code
+        case .conversation, .memory, .storage, .jobs, .wiki: .savoir
+        }
+    }
 
     var title: String {
         switch self {
         case .overview: "Aperçu"
+        case .system: "Système"
         case .conversation: "Conversation"
         case .commands: "Commandes"
+        case .results: "Résultats"
         case .approvals: "Approbations"
         case .runs: "Runs"
         case .direct: "Direct"
@@ -86,8 +122,10 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     var symbol: String {
         switch self {
         case .overview: "gauge.with.dots.needle.33percent"
+        case .system: "cpu"
         case .conversation: "bubble.left.and.bubble.right"
         case .commands: "bolt"
+        case .results: "doc.text.magnifyingglass"
         case .approvals: "hand.raised"
         case .runs: "list.bullet.rectangle"
         case .direct: "waveform.path.ecg"

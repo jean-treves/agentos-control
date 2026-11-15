@@ -15,6 +15,9 @@ et lance tous les briefs d'un coup ; seuls Diagnostic et Essai + PR se délègue
 Claude : au-delà de 85 % la section prévient ; quota épuisé, rien n'est envoyé, la conversation reste lisible et ses
 cartes restent délégables.
 
+## Système
+L'état du Mac en direct : « Santé du Mac » (le verdict et ses raisons), trois tuiles CPU, GPU et Mémoire avec la valeur du moment et l'historique (échelle fixe de 0 à 100 %), puis charge, cœurs, swap, disque libre, température et batterie (un fait absent n'est pas affiché). « Plus gourmandes » classe jusqu'à 8 apps par CPU, GPU et RAM. Seuils : sous 60 % normal, de 60 à 85 % élevé, au-dessus de 85 % critique (la mémoire suit la pression, pas la part utilisée) ; l'icône et le mot disent le niveau, la couleur ne le dit pas seule. Relu toutes les 5 s. Les chiffres viennent du widget de bureau : masqué ou en veille, la section affiche « Données indisponibles » plutôt que des valeurs périmées.
+
 ## Commandes
 Les boutons d'AgentOS : Optimisation, Passover, Promouvoir, Market-Maker, Pitch, Drawback, Ménage. Chaque
 lancement demande **Touch ID** ; le suivi est dans Runs. Dessous, les briefs en attente, écrits par /passover dans
@@ -25,6 +28,9 @@ Pitch ouvre sa propre fenêtre : **Touch ID** une fois au début, puis trois jur
 questions, tour par tour. Chaque question indique le modèle demandé et, quand le host le connaît, celui qui a
 répondu (« servi : inconnu » sinon : Hermès ne le dit pas). Un juré en panne est marqué indisponible, les autres
 continuent. « Verdict du grand jury » lance une analyse Opus (elle consomme ton quota Claude) ; la note est écrite dans le vault.
+
+## Résultats
+Ce que les commandes ont produit. À gauche, les commandes qui ont des résultats (date relative du dernier, et son statut en mot, pas seulement en couleur) ; à droite, les résultats de la commande choisie, le plus récent en haut, chacun avec sa date, son statut et son texte en entier, sélectionnable. « Copier » met le texte dans le presse-papiers. Un résultat de type « run » est la sortie d'un run, un « reçu » est la trace laissée par une commande qui n'ouvre pas de run. Relu toutes les 10 s ; les 60 plus récents sont lus.
 
 ## Approbations
 Ce qu'un agent n'a pas le droit de faire seul. Tu approuves ou tu refuses, avec Touch ID.

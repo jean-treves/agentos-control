@@ -185,6 +185,16 @@ actor HostClient {
         try await get(Applications.self, "/api/jobsearch/applications")
     }
 
+    /// The newest `limit` results of the commands (run outputs and receipts), newest first.
+    func results(limit: Int) async throws(HostError) -> [ResultEntry] {
+        try await get(ResultsPage.self, "/api/results", query: ["limit": "\(limit)"]).results
+    }
+
+    /// What the desktop widget measures about this Mac right now (CPU, GPU, memory, heaviest apps, history).
+    func activity() async throws(HostError) -> Activity {
+        try await get(Activity.self, "/api/activity")
+    }
+
     func commands() async throws(HostError) -> [CommandSpec] {
         try await get(CommandsEnvelope.self, "/api/commands").commands
     }

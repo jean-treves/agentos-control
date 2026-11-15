@@ -4,6 +4,24 @@ import Testing
 
 /// Synthetic fixtures: shapes copied from live host-v1 GETs (2026-09-23), every value invented.
 enum Fixture {
+    static let results = """
+    {"results":[
+      {"command":"optimisation","title":"Optimisation","when":"2026-11-15T18:02:11+01:00","status":"completed",
+       "kind":"run","run_id":"a1b2c3d4","text":"Rapport d'optimisation : x\\n\\n## Diagnostic"},
+      {"command":"optimisation-proposer","title":"Optimisation : proposer","when":"2026-11-15T17:40:00+01:00",
+       "status":"ok","kind":"receipt","run_id":null,"text":"proposal: d8063d0c5f8f\\ncount: 10\\na_mb: 375.3"},
+      {}]}
+    """
+    static let activity = """
+    {"available":true,"age_s":2.1,"cpu_pct":33.0,"gpu_pct":51.0,"load1":6.15,"cores":8,
+     "mem_used_gb":11.4,"mem_total_gb":16.0,"mem_pressure_pct":47,"swap_gb":0.3,"disk_free_gb":65.2,
+     "temp_c":59.0,"battery_pct":49,
+     "verdict":{"level":"good","label":"Satisfaisant","reasons":[]},
+     "top_cpu":[{"name":"Pages web","value":54.0},{"name":"top","value":47.0}],
+     "top_gpu":[{"name":"WindowServer","value":47.0}],
+     "top_ram":[{"name":"Pages web","value":2.2},{"name":"Claude","value":1.4}],
+     "history":{"step_s":5,"cpu":[30,33,35],"gpu":[50,51,49],"mem":[70,71,71]}}
+    """
     static let pending = """
     {"pending":[
       {"id":"3f2b9c1e-7a44-4d0e-9b1a-0c5d2e8f6a71","ts":1790000000,"capability":"file_write",
@@ -226,6 +244,39 @@ func makeClient(
         #expect(page.events[0].lines.map(\.kind) == ["hunk", "ctx", "del", "add"] && page.events[0].lines[0].file == nil)
         #expect(page.events[0].file == "kernel/edit_feed.py" && !page.events[0].truncated && !page.events[0].masked)
         #expect(await recorder.requests.first?.url?.query() == "after_seq=5&limit=200")
+    }
+
+    @Test func decodesResultsAndToleratesEveryFieldMissing() async throws {
+        let results = try await makeClient(body: Fixture.results, recorder: recorder).results(limit: 60)
+        #expect(results.count == 3)
+        #expect(results[0].command == "optimisation" && results[0].runId == "a1b2c3d4" && results[0].kind == "run")
+        #expect(results[0].text.hasPrefix("Rapport d'optimisation : x\n\n## Diagnostic"))
+        #expect(results[1].runId == nil && results[1].status == "ok" && results[1].text.hasSuffix("a_mb: 375.3"))
+        #expect(results[2] == ResultEntry())  // `{}`: every field defaulted
+        let url = await recorder.requests.first?.url
+        #expect(url?.path() == "/api/results" && url?.query() == "limit=60")
+        let empty = try await makeClient(body: "{}", recorder: recorder).results(limit: 60)
+        #expect(empty.isEmpty)
+        let odd = try await makeClient(body: #"{"results":[{"command":3,"text":null,"run_id":7}]}"#, recorder: recorder)
+            .results(limit: 60)
+        #expect(odd == [ResultEntry()])
+    }
+
+    @Test func decodesActivityAndToleratesEveryFieldMissing() async throws {
+        let activity = try await makeClient(body: Fixture.activity, recorder: recorder).activity()
+        #expect(activity.available && activity.ageS == 2.1 && activity.cpuPct == 33 && activity.cores == 8)
+        #expect(activity.memPressurePct == 47 && activity.diskFreeGb == 65.2 && activity.batteryPct == 49)
+        #expect(activity.verdict == Activity.Verdict(level: "good", label: "Satisfaisant", reasons: []))
+        #expect(activity.topCpu == [Activity.Ranked(name: "Pages web", value: 54), Activity.Ranked(name: "top", value: 47)])
+        #expect(activity.topRam.map(\.value) == [2.2, 1.4])
+        #expect(activity.history == Activity.History(stepS: 5, cpu: [30, 33, 35], gpu: [50, 51, 49], mem: [70, 71, 71]))
+        #expect(await recorder.requests.first?.url?.path() == "/api/activity")
+        let bare = try await makeClient(body: "{}", recorder: recorder).activity()
+        #expect(!bare.available && bare.cpuPct == nil && bare.verdict == nil && bare.history == nil && bare.topCpu.isEmpty)
+        let odd = try await makeClient(body: #"{"available":"yes","cpu_pct":"hot","top_cpu":[{"name":1}],"history":{"cpu":"x"}}"#,
+                                       recorder: recorder).activity()
+        #expect(!odd.available && odd.cpuPct == nil && odd.topCpu == [Activity.Ranked(name: "", value: 0)])
+        #expect(odd.history == Activity.History())
     }
 
     @Test func decodesJournalAndKeepsEventsWithOddPayloads() async throws {
