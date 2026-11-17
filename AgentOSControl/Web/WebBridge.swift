@@ -27,6 +27,17 @@ enum WebSection {
     }
 }
 
+/// `agentos://section/<id>` (the desktop widget): a known section id and nothing else, no action, no parameter.
+enum DeepLink {
+    static func section(from url: URL) -> SidebarItem? {
+        guard url.scheme?.lowercased() == "agentos", url.host() == "section", url.port == nil, url.user() == nil,
+              url.query() == nil, url.fragment() == nil else { return nil }
+        let parts = url.path().split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, parts[0].isEmpty else { return nil }
+        return WebSection.item(for: String(parts[1]))
+    }
+}
+
 /// Scheme, host and port: what the bridge compares, from a WKSecurityOrigin or a URL.
 struct WebOrigin: Equatable {
     let scheme: String

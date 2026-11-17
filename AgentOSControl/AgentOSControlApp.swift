@@ -54,6 +54,7 @@ private struct MenuBarLabel: View {
             delegate.openMainWindow = { openWindow(id: "main") }
             // A banner clicked while the window is closed brings it up like the Dock does.
             model.openWindow = { delegate.showMainWindow() }
+            delegate.openSection = { model.request(section: $0) }
         }
     }
 }

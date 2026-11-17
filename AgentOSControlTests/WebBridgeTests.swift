@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import AgentOSControl
@@ -140,6 +141,32 @@ import Testing
         let outer = await bridge.control(["method": "POST", "path": "/api/tasks"], isMainFrame: true, origin: local)
         #expect(outer.ok && inner?.status == 409 && calls.sent.count == 1)
         #expect(!bridge.isBusy)
+    }
+
+    // MARK: Deep links
+
+    @Test func deepLinkOpensOnlyAKnownSection() {
+        let link = { (text: String) in DeepLink.section(from: URL(string: text)!) }
+        #expect(link("agentos://section/apprendre") == .learn)
+        #expect(link("agentos://section/emploi") == .jobs)
+        #expect(link("agentos://section/approvals") == .approvals)
+        #expect(link("agentos://section/nope") == nil)
+        #expect(link("agentos://section/apprendre/x") == nil)
+        #expect(link("agentos://section/") == nil)
+        #expect(link("agentos://section") == nil)
+        #expect(link("agentos://action/apprendre") == nil)
+        #expect(link("agentos://section/apprendre?run=1") == nil)
+        #expect(link("agentos://section/apprendre#x") == nil)
+        #expect(link("http://section/apprendre") == nil)
+    }
+
+    @MainActor @Test func aDeepLinkBeforeTheWindowWaitsForIt() {
+        let delegate = AppDelegate()
+        var opened: [SidebarItem] = []
+        delegate.application(NSApplication.shared, open: [URL(string: "agentos://section/apprendre")!])
+        delegate.openSection = { opened.append($0) }
+        delegate.application(NSApplication.shared, open: [URL(string: "agentos://section/zzz")!])
+        #expect(opened == [.learn])
     }
 
     // MARK: Sections

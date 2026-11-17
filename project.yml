@@ -34,6 +34,10 @@ targets:
         # The host listens on plain http://127.0.0.1:3107.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # agentos://section/<id>: the desktop widget opens a section (DeepLink).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jeantreves.agentoscontrol
+            CFBundleURLSchemes: [agentos]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jeantreves.agentoscontrol

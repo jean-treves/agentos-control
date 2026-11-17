@@ -195,6 +195,16 @@ final class ControlModel {
     /// The window showed the card: a later opening must not jump there again.
     func clearReveal() { revealedApprovalID = nil }
 
+    /// A section asked from outside (`agentos://section/<id>`), read by MainView even when it opens later.
+    private(set) var requestedSection: SidebarItem?
+
+    func request(section: SidebarItem) {
+        requestedSection = section
+        openWindow()
+    }
+
+    func clearSectionRequest() { requestedSection = nil }
+
     func setKillSwitch(_ on: Bool) async {
         guard await presence.verify(on ? "activer l'arrêt d'urgence" : "désactiver l'arrêt d'urgence") else { return }
         do {

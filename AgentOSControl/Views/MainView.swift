@@ -29,6 +29,11 @@ struct MainView: View {
         }
         .frame(minWidth: 900, minHeight: 560)
         .sheet(isPresented: $showsPitch) { PitchView() }
+        .onChange(of: model.requestedSection, initial: true) { _, item in
+            guard let item else { return }
+            section = item
+            model.clearSectionRequest()
+        }
         .task {
             shell?.onSelect = { section = $0 }
             shell?.onPitch = { showsPitch = true }
