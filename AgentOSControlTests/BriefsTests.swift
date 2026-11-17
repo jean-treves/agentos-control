@@ -63,8 +63,8 @@ import Testing
                 == "brief lancé : modification refusée (HTTP 409).")
     }
 
-    /// The section hosts the command list and the briefs in one split: both must load on appearance.
-    @MainActor @Test func theCommandsSectionLoadsTheCatalogueAndTheBriefs() async {
+    /// The Briefs section loads the briefs and the catalogue (for the `passover` command) on appearance.
+    @MainActor @Test func theBriefsSectionLoadsTheCatalogueAndTheBriefs() async {
         let model = ControlModel(client: makeClient(body: #"{"commands":[],"briefs":[]}"#, recorder: recorder),
                                  presence: HumanPresence { _ in false }, notifier: nil, socket: nil)
         // Borderless and off screen, like SidebarTests: no Dock or key-window side effect.
@@ -72,7 +72,7 @@ import Testing
             contentRect: NSRect(x: -20000, y: -20000, width: 900, height: 600),
             styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: CommandsView().environment(model))
+        window.contentView = NSHostingView(rootView: BriefsSectionView().environment(model))
         window.orderFront(nil)
         defer {
             window.close()

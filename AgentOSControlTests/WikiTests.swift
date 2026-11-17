@@ -92,5 +92,6 @@ import Testing
         #expect(shown("Dialogue en direct").contains("agentos tail <run> --claude"))
         #expect(shown("Ménage").contains("dans _a-trier."))
         #expect(topics.map(\.title).contains("Arbitre") && topics.map(\.title).contains("Mini-bots Haiku"))
+        #expect(shown("Briefs").contains("Touch ID"))
     }
 }

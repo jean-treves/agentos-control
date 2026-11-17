@@ -5,7 +5,7 @@ import Testing
 
 @Suite struct SidebarTests {
     @Test func sectionsInTheOrderOfSpec16() {
-        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Système", "Commandes", "Résultats", "Approbations", "Runs", "Tâches", "Direct", "Diffs", "Commits", "Modifs", "Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"])
+        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Tâches", "Direct", "Diffs", "Commits", "Modifs", "Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"])
         #expect(Set(SidebarItem.allCases.map(\.symbol)).count == SidebarItem.allCases.count)
     }
 
@@ -13,7 +13,7 @@ import Testing
     @Test func sectionsAreGroupedUnderThreeHeaders() {
         #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
-            ["Aperçu", "Système", "Commandes", "Résultats", "Approbations", "Runs", "Tâches"],
+            ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Tâches"],
             ["Direct", "Diffs", "Commits", "Modifs"],
             ["Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"],
         ])
