@@ -165,3 +165,14 @@ struct BriefEditor: View {
         }
     }
 }
+
+/// The Briefs section: the pending briefs, with the catalogue's `passover` command for « Lancer ».
+struct BriefsSectionView: View {
+    @Environment(ControlModel.self) private var model
+    @State private var passover: CommandSpec?
+
+    var body: some View {
+        BriefsView(passover: passover)
+            .task { passover = (try? await model.client.commands())?.first { $0.name == "passover" } }
+    }
+}

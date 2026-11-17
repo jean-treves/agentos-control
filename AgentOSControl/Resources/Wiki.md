@@ -20,14 +20,17 @@ L'état du Mac en direct : « Santé du Mac » (le verdict et ses raisons), troi
 
 ## Commandes
 Les boutons d'AgentOS : Optimisation, Passover, Promouvoir, Market-Maker, Pitch, Drawback, Ménage. Chaque
-lancement demande **Touch ID** ; le suivi est dans Runs. Dessous, les briefs en attente, écrits par /passover dans
-Claude Code (ceux de la Conversation partent déjà validés) : tu les relis, tu les modifies ici ou dans Obsidian, tu
-les valides (**Touch ID**), puis tu lances un brief validé.
+lancement demande **Touch ID** ; le suivi est dans Runs. Les briefs en attente ont leur propre section, Briefs.
 
 Pitch ouvre sa propre fenêtre : **Touch ID** une fois au début, puis trois jurés (trois rôles) posent leurs
 questions, tour par tour. Chaque question indique le modèle demandé et, quand le host le connaît, celui qui a
 répondu (« servi : inconnu » sinon : Hermès ne le dit pas). Un juré en panne est marqué indisponible, les autres
 continuent. « Verdict du grand jury » lance une analyse Opus (elle consomme ton quota Claude) ; la note est écrite dans le vault.
+
+## Briefs
+Les briefs en attente, écrits par /passover dans Claude Code (ceux de la Conversation partent déjà validés) : tu
+les relis, tu les modifies ici ou dans Obsidian, tu les valides (**Touch ID**), puis tu lances un brief validé.
+Supprimer envoie le brouillon dans la corbeille du vault (**Touch ID**).
 
 ## Résultats
 Ce que les commandes ont produit. À gauche, les commandes qui ont des résultats (date relative du dernier, et son statut en mot, pas seulement en couleur) ; à droite, les résultats de la commande choisie, le plus récent en haut, chacun avec sa date, son statut et son texte en entier, sélectionnable. « Copier » met le texte dans le presse-papiers. Un résultat de type « run » est la sortie d'un run, un « reçu » est la trace laissée par une commande qui n'ouvre pas de run. Relu toutes les 10 s ; les 60 plus récents sont lus.

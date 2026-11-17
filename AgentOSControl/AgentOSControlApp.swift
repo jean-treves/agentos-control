@@ -5,6 +5,7 @@ import SwiftUI
 struct AgentOSControlApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: ControlModel
+    @State private var shell: WebShell
     private let settings: AppSettings
 
     init() {
@@ -12,6 +13,7 @@ struct AgentOSControlApp: App {
         self.settings = settings
         let model = ControlModel.live(settings: settings)
         _model = State(initialValue: model)
+        _shell = State(initialValue: WebShell(settings: settings, client: model.client, presence: .deviceOwner))
         // Hosting unit tests: no poll, no socket, no notification prompt on JT's screen.
         if !settings.isUnderTest { model.start() }
     }
@@ -26,7 +28,7 @@ struct AgentOSControlApp: App {
 
         Window("AgentOS", id: "main") {
             // Dock icon and Cmd-Tab follow the windows: AppDelegate.refreshActivationPolicy (spec §16.2).
-            MainView().environment(model)
+            MainView().environment(model).environment(shell)
         }
         .defaultSize(width: 1040, height: 660)
         .defaultLaunchBehavior(settings.showWindowAtLaunch && !settings.isUnderTest ? .presented : .suppressed)

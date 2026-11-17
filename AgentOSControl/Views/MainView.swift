@@ -4,7 +4,10 @@ import SwiftUI
 /// The AgentOS window (spec §16.3): a sidebar of sections; each screen polls only while shown.
 struct MainView: View {
     @Environment(ControlModel.self) private var model
+    /// nil (tests, previews): the native sections only.
+    @Environment(WebShell.self) private var shell: WebShell?
     @SceneStorage("section") private var section: SidebarItem = .overview
+    @State private var showsPitch = false
 
     var body: some View {
         NavigationSplitView {
@@ -25,6 +28,16 @@ struct MainView: View {
             detail(section).navigationTitle(section.title)
         }
         .frame(minWidth: 900, minHeight: 560)
+        .sheet(isPresented: $showsPitch) { PitchView() }
+        .task {
+            shell?.onSelect = { section = $0 }
+            shell?.onPitch = { showsPitch = true }
+            await shell?.probe()
+        }
+        // The host came back: it may now serve the web UI (or have lost it).
+        .onChange(of: model.hostReachable) { _, reachable in
+            if reachable == true { Task { await shell?.probe() } }
+        }
         // A click on an approval's notification asks for its card. `initial`: with the window closed, the
         // request is set before this view exists, so no change would ever be seen.
         // Deferred by an open sheet, the request does not expire: a window opened later honours it once.
@@ -44,12 +57,23 @@ struct MainView: View {
         Binding(get: { section }, set: { if let item = $0 { section = item } })
     }
 
+    /// Web sections share one branch, so switching between two of them only updates the web view.
     @ViewBuilder private func detail(_ item: SidebarItem) -> some View {
+        if let shell, shell.showsWeb(item), let id = WebSection.ids[item] {
+            WebSectionView(shell: shell, section: id)
+        } else {
+            native(item)
+        }
+    }
+
+    /// The SwiftUI screens: always for the native sections, and the fallback when the web UI is out of reach.
+    @ViewBuilder private func native(_ item: SidebarItem) -> some View {
         switch item {
         case .overview: OverviewView()
         case .system: SystemView()
         case .conversation: ConversationView()
         case .commands: CommandsView()
+        case .briefs: BriefsSectionView()
         case .results: ResultsView()
         case .approvals: ApprovalsView()
         case .runs: RunsView()
@@ -84,7 +108,7 @@ enum SidebarGroup: CaseIterable {
 
 /// Sidebar sections, in display order (grouped under `SidebarGroup`).
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
-    case overview, system, commands, results, approvals, runs, tasks
+    case overview, system, commands, briefs, results, approvals, runs, tasks
     case direct, diffs, commits, modifs
     case conversation, memory, storage, jobs, wiki
 
@@ -92,7 +116,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
     var group: SidebarGroup {
         switch self {
-        case .overview, .system, .commands, .results, .approvals, .runs, .tasks: .pilotage
+        case .overview, .system, .commands, .briefs, .results, .approvals, .runs, .tasks: .pilotage
         case .direct, .diffs, .commits, .modifs: .code
         case .conversation, .memory, .storage, .jobs, .wiki: .savoir
         }
@@ -104,6 +128,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .system: "Système"
         case .conversation: "Conversation"
         case .commands: "Commandes"
+        case .briefs: "Briefs"
         case .results: "Résultats"
         case .approvals: "Approbations"
         case .runs: "Runs"
@@ -125,6 +150,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .system: "cpu"
         case .conversation: "bubble.left.and.bubble.right"
         case .commands: "bolt"
+        case .briefs: "doc.badge.gearshape"
         case .results: "doc.text.magnifyingglass"
         case .approvals: "hand.raised"
         case .runs: "list.bullet.rectangle"

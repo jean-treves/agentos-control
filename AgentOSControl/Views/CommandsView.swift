@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Commands (spec §15.2): one row per command of `GET /api/commands`, a generic form, Touch ID
-/// before sending. The runs appear in the Runs tab. Below, the pending briefs.
+/// before sending. The runs appear in the Runs tab. The pending briefs have their own section (Briefs).
 struct CommandsView: View {
     @Environment(ControlModel.self) private var model
     @State private var specs: [CommandSpec] = []
@@ -16,13 +16,6 @@ struct CommandsView: View {
     @State private var isArmed = false
 
     var body: some View {
-        VSplitView {
-            commandList
-            BriefsView(passover: specs.first { $0.name == "passover" }).frame(minHeight: 160)
-        }
-    }
-
-    private var commandList: some View {
         List(Self.listed(specs)) { spec in
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
