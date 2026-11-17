@@ -71,6 +71,10 @@ struct MainView: View {
         switch item {
         case .overview: OverviewView()
         case .system: SystemView()
+        case .learn:
+            // Web only: no SwiftUI screen behind it.
+            ContentUnavailableView("Apprendre indisponible", systemImage: "graduationcap",
+                                   description: Text("Le host ne sert pas l'interface web (/ui/)."))
         case .conversation: ConversationView()
         case .commands: CommandsView()
         case .briefs: BriefsSectionView()
@@ -110,7 +114,7 @@ enum SidebarGroup: CaseIterable {
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview, system, commands, briefs, results, approvals, runs, tasks
     case direct, diffs, commits, modifs
-    case conversation, memory, storage, jobs, wiki
+    case learn, conversation, memory, storage, jobs, wiki
 
     var id: String { rawValue }
 
@@ -118,7 +122,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview, .system, .commands, .briefs, .results, .approvals, .runs, .tasks: .pilotage
         case .direct, .diffs, .commits, .modifs: .code
-        case .conversation, .memory, .storage, .jobs, .wiki: .savoir
+        case .learn, .conversation, .memory, .storage, .jobs, .wiki: .savoir
         }
     }
 
@@ -126,6 +130,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "Aperçu"
         case .system: "Système"
+        case .learn: "Apprendre"
         case .conversation: "Conversation"
         case .commands: "Commandes"
         case .briefs: "Briefs"
@@ -148,6 +153,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: "gauge.with.dots.needle.33percent"
         case .system: "cpu"
+        case .learn: "graduationcap"
         case .conversation: "bubble.left.and.bubble.right"
         case .commands: "bolt"
         case .briefs: "doc.badge.gearshape"

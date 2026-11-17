@@ -30,6 +30,8 @@ import Testing
         ("POST", "/api/pitch/sessions/p1/verdict", .pitchVerdict, false),
         ("POST", "/api/optimize/run", .startScan, true),
         ("POST", "/api/jobsearch/run", .runJobRadar, true),
+        ("POST", "/api/learning/answers", .learningAnswer, false),
+        ("POST", "/api/repo-picks/feedback", .repoPickFeedback, false),
     ])
     func acceptsEachKnownAction(method: String, path: String, action: BridgeAction, touchID: Bool) {
         let request = BridgePolicy.authorize(method: method, path: path)
@@ -45,6 +47,9 @@ import Testing
         ("POST", "/api/killswitch?state=maybe"), ("POST", "/api/approvals?approval_id=a1"),
         ("POST", "/api/approvals?approval_id=a1&decision=approve&decision=deny"), ("POST", "/ui/index.html"),
         ("POST", "/api/breaker/reset#x"),
+        ("POST", "/api/learning/answers/x"), ("POST", "/api/learning"), ("GET", "/api/learning/answers"),
+        ("POST", "/api/learning/answers?id=1"), ("POST", "/api/repo-picks/feedback/../x"),
+        ("POST", "/api/repo-picks"), ("PUT", "/api/repo-picks/feedback"),
     ])
     func rejectsAnythingElse(method: String, path: String) {
         #expect(BridgePolicy.authorize(method: method, path: path) == nil)
@@ -142,9 +147,11 @@ import Testing
     @Test func sectionURLsAndMapping() {
         #expect(WebSection.url(for: "apercu", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/apercu")
         #expect(Set(WebSection.ids.values) == ["apercu", "systeme", "commandes", "resultats", "runs", "direct",
-                                               "diffs", "commits", "modifs", "stockage", "emploi"])
+                                               "diffs", "commits", "modifs", "stockage", "emploi", "apprendre"])
         #expect(WebSection.item(for: "emploi") == .jobs && WebSection.item(for: "briefs") == .briefs)
         #expect(WebSection.item(for: "nope") == nil)
+        #expect(WebSection.item(for: "apprendre") == .learn)
+        #expect(WebSection.url(for: "apprendre", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/apprendre")
         for native in [SidebarItem.approvals, .tasks, .conversation, .memory, .wiki, .briefs] {
             #expect(WebSection.ids[native] == nil)
         }

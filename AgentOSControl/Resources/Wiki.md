@@ -4,6 +4,11 @@
 L'état en un coup d'œil : host, arrêt d'urgence, disjoncteur, approbations en attente, offres du jour.
 Dessous : les agents actifs et les contrôles de santé, dont la RAM des résidents.
 
+## Apprendre
+Une page web servie par le host : des questions pour apprendre, et des dépôts proposés à noter. Tes réponses et
+tes avis sont envoyés au host sans **Touch ID**. Si le host ne sert pas l'interface web, la section affiche un
+simple message.
+
 ## Conversation
 Ton chat avec Sonnet 5.5 sur un projet, par ton abonnement Claude. À l'ouverture, tu choisis le projet et le mode :
 Lecture + délégation (Sonnet lit le projet, le vault et la mémoire, n'écrit rien) ou Lecture, modification +

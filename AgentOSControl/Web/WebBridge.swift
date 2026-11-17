@@ -5,7 +5,7 @@ enum WebSection {
     static let ids: [SidebarItem: String] = [
         .overview: "apercu", .system: "systeme", .commands: "commandes", .results: "resultats", .runs: "runs",
         .direct: "direct", .diffs: "diffs", .commits: "commits", .modifs: "modifs", .storage: "stockage",
-        .jobs: "emploi",
+        .jobs: "emploi", .learn: "apprendre",
     ]
 
     static func item(for id: String) -> SidebarItem? {
@@ -68,6 +68,7 @@ enum BridgeAction: String, CaseIterable {
     case openConversation, sendMessage, delegate, promote
     case startPitch, answerPitch, pitchVerdict
     case startScan, runJobRadar
+    case learningAnswer, repoPickFeedback
 
     var reason: String? {
         switch self {
@@ -84,7 +85,7 @@ enum BridgeAction: String, CaseIterable {
         case .startScan: "lancer l'analyse du stockage"
         case .runJobRadar: "lancer job-radar"
         case .deny, .createTask, .taskAction, .saveBrief, .openConversation, .sendMessage, .answerPitch,
-             .pitchVerdict: nil
+             .pitchVerdict, .learningAnswer, .repoPickFeedback: nil
         }
     }
 
@@ -129,6 +130,8 @@ enum BridgePolicy {
         ("POST", "/api/pitch/sessions/*/verdict", .pitchVerdict),
         ("POST", "/api/optimize/run", .startScan),
         ("POST", "/api/jobsearch/run", .runJobRadar),
+        ("POST", "/api/learning/answers", .learningAnswer),
+        ("POST", "/api/repo-picks/feedback", .repoPickFeedback),
     ]
 
     /// Main frame of the configured host only: a sub-frame or another origin never reaches the token.
