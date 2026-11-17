@@ -369,6 +369,34 @@ actor HostClient {
         _ path: String, query: [String: String] = [:], body: Data? = nil, method: String = "POST",
         timeout: TimeInterval? = nil
     ) async throws(HostError) -> Data {
+        try await perform(try await authorized(path, query: query, body: body, method: method, timeout: timeout))
+    }
+
+    /// A control call relayed for the web UI (WebBridge has already checked it against its allowlist):
+    /// the host's status and body as they are, so the page reads the host's own reply.
+    func control(
+        method: String, path: String, query: [String: String], body: Data?, timeout: TimeInterval?
+    ) async throws(HostError) -> (status: Int, data: Data) {
+        let request = try await authorized(path, query: query, body: body, method: method, timeout: timeout)
+        do {
+            let (data, response) = try await transport(request)
+            return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+        } catch {
+            throw .unreachable(error.localizedDescription)
+        }
+    }
+
+    /// `GET /ui/index.html` answers 200: the web sections can replace the native ones.
+    func webUIAvailable() async -> Bool {
+        var request = makeRequest("GET", "/ui/index.html", query: [:])
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (_, response) = try? await transport(request) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    }
+
+    private func authorized(
+        _ path: String, query: [String: String], body: Data?, method: String, timeout: TimeInterval?
+    ) async throws(HostError) -> URLRequest {
         let secret: String?
         do { secret = try await token() } catch {
             logger.error("control token read failed: \(String(describing: error), privacy: .public)")
@@ -383,7 +411,7 @@ actor HostClient {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         logger.notice("\(method, privacy: .public) \(path, privacy: .public)")
-        return try await perform(request)
+        return request
     }
 
     private func makeRequest(_ method: String, _ path: String, query: [String: String]) -> URLRequest {

@@ -12,6 +12,8 @@ nonisolated struct AppSettings: Sendable {
     let isUnderTest: Bool
     /// false: start in the menu bar only (spec §16.2).
     let showWindowAtLaunch: Bool
+    /// `-nativeSections YES`: the SwiftUI screens even when the host serves the web UI.
+    var nativeSections = false
 
     static let defaultHostURL = URL(string: "http://127.0.0.1:3107")!
 
@@ -24,7 +26,8 @@ nonisolated struct AppSettings: Sendable {
             isUnderTest: environment["XCTestConfigurationFilePath"] != nil,
             // bool(forKey:) also reads the strings "YES"/"NO" that `-key NO` and `defaults write` produce.
             showWindowAtLaunch: defaults.object(forKey: "showWindowAtLaunch") == nil
-                ? true : defaults.bool(forKey: "showWindowAtLaunch"))
+                ? true : defaults.bool(forKey: "showWindowAtLaunch"),
+            nativeSections: defaults.bool(forKey: "nativeSections"))
     }
 
     /// JT's Obsidian vault: memory hits under it open in Obsidian.
