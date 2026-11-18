@@ -33,6 +33,12 @@ import Testing
         ("POST", "/api/jobsearch/run", .runJobRadar, true),
         ("POST", "/api/learning/answers", .learningAnswer, false),
         ("POST", "/api/repo-picks/feedback", .repoPickFeedback, false),
+        ("POST", "/api/learning/tutor", .learningTutor, false),
+        ("POST", "/api/storage/clean/cache-npm", .storageClean, true),
+        ("POST", "/api/storage/trash", .storageTrash, true),
+        ("POST", "/api/labs/open", .labsOpen, false),
+        ("POST", "/api/labs/grade", .labsGrade, false),
+        ("POST", "/api/labs/solution", .labsSolution, false),
     ])
     func acceptsEachKnownAction(method: String, path: String, action: BridgeAction, touchID: Bool) {
         let request = BridgePolicy.authorize(method: method, path: path)
@@ -51,6 +57,8 @@ import Testing
         ("POST", "/api/learning/answers/x"), ("POST", "/api/learning"), ("GET", "/api/learning/answers"),
         ("POST", "/api/learning/answers?id=1"), ("POST", "/api/repo-picks/feedback/../x"),
         ("POST", "/api/repo-picks"), ("PUT", "/api/repo-picks/feedback"),
+        ("POST", "/api/storage/clean"), ("POST", "/api/storage/clean/a/b"), ("POST", "/api/storage/clean/%2e%2e"),
+        ("POST", "/api/storage/trash?path=/etc"), ("GET", "/api/storage/trash"), ("POST", "/api/labs/grade/x"),
     ])
     func rejectsAnythingElse(method: String, path: String) {
         #expect(BridgePolicy.authorize(method: method, path: path) == nil)
@@ -151,7 +159,10 @@ import Testing
         #expect(link("agentos://section/emploi") == .jobs)
         #expect(link("agentos://section/approvals") == .approvals)
         #expect(link("agentos://section/nope") == nil)
-        #expect(link("agentos://section/apprendre/x") == nil)
+        #expect(link("agentos://section/apprendre/x") == .learn)
+        #expect(link("agentos://section/approvals/x") == nil)  // a native section has no pages
+        #expect(link("agentos://section/journal/a/b/c") == nil)
+        #expect(link("agentos://section/journal/Graphes") == nil)
         #expect(link("agentos://section/") == nil)
         #expect(link("agentos://section") == nil)
         #expect(link("agentos://action/apprendre") == nil)
@@ -160,11 +171,19 @@ import Testing
         #expect(link("http://section/apprendre") == nil)
     }
 
+    @Test func deepLinkCarriesAPageOfAWebSection() {
+        let target = { (text: String) in DeepLink.target(from: URL(string: text)!) }
+        #expect(target("agentos://section/journal/graphes") == DeepLink.Target(item: .journal, route: "journal/graphes"))
+        #expect(target("agentos://section/memory/x-1") == DeepLink.Target(item: .memory, route: "memoire/x-1"))
+        #expect(target("agentos://section/veille") == DeepLink.Target(item: .veille, route: nil))
+        #expect(target("agentos://section/journal/..") == nil)
+    }
+
     @MainActor @Test func aDeepLinkBeforeTheWindowWaitsForIt() {
         let delegate = AppDelegate()
         var opened: [SidebarItem] = []
         delegate.application(NSApplication.shared, open: [URL(string: "agentos://section/apprendre")!])
-        delegate.openSection = { opened.append($0) }
+        delegate.openSection = { opened.append($0.item) }
         delegate.application(NSApplication.shared, open: [URL(string: "agentos://section/zzz")!])
         #expect(opened == [.learn])
     }
@@ -174,12 +193,13 @@ import Testing
     @Test func sectionURLsAndMapping() {
         #expect(WebSection.url(for: "apercu", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/apercu")
         #expect(Set(WebSection.ids.values) == ["apercu", "systeme", "commandes", "resultats", "runs", "direct",
-                                               "diffs", "commits", "modifs", "stockage", "emploi", "apprendre"])
+                                               "diffs", "commits", "modifs", "stockage", "emploi", "apprendre",
+                                               "memoire", "journal", "veille"])
         #expect(WebSection.item(for: "emploi") == .jobs && WebSection.item(for: "briefs") == .briefs)
         #expect(WebSection.item(for: "nope") == nil)
         #expect(WebSection.item(for: "apprendre") == .learn)
         #expect(WebSection.url(for: "apprendre", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/apprendre")
-        for native in [SidebarItem.approvals, .tasks, .conversation, .memory, .wiki, .briefs] {
+        for native in [SidebarItem.approvals, .tasks, .conversation, .wiki, .briefs] {
             #expect(WebSection.ids[native] == nil)
         }
     }
@@ -197,6 +217,9 @@ import Testing
         #expect(WebNavigation.decide(URL(string: "https://github.com/x")!, host: host) == .external)
         #expect(WebNavigation.decide(URL(string: "file:///etc/passwd")!, host: host) == .cancel)
         #expect(WebNavigation.decide(URL(string: "http://localhost:3107/ui/")!, host: host) == .external)
+        #expect(WebNavigation.decide(URL(string: "obsidian://open?vault=JT-Vault&file=a")!, host: host) == .external)
+        #expect(WebNavigation.decide(URL(string: "obsidian://new?vault=JT-Vault&file=a")!, host: host) == .cancel)
+        #expect(WebNavigation.decide(URL(string: "obsidian://advanced-uri?commandid=x")!, host: host) == .cancel)
     }
 
     @Test func webUIProbeNeeds200() async {

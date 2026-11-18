@@ -31,8 +31,12 @@ struct MainView: View {
         .sheet(isPresented: $showsPitch) { PitchView() }
         .onChange(of: model.requestedSection, initial: true) { _, item in
             guard let item else { return }
+            // agentos://section/journal/graphes: the web view opens on that page of the section.
+            if let route = model.requestedRoute { shell?.pendingRoute = route }
+            let unchanged = section == item
             section = item
             model.clearSectionRequest()
+            if unchanged, let shell, shell.showsWeb(item), let id = WebSection.ids[item] { shell.show(id) }
         }
         .task {
             shell?.onSelect = { section = $0 }
@@ -76,9 +80,9 @@ struct MainView: View {
         switch item {
         case .overview: OverviewView()
         case .system: SystemView()
-        case .learn:
-            // Web only: no SwiftUI screen behind it.
-            ContentUnavailableView("Apprendre indisponible", systemImage: "graduationcap",
+        case .learn, .journal, .veille:
+            // Web only: no SwiftUI screen behind them.
+            ContentUnavailableView("\(item.title) indisponible", systemImage: item.symbol,
                                    description: Text("Le host ne sert pas l'interface web (/ui/)."))
         case .conversation: ConversationView()
         case .commands: CommandsView()
@@ -119,7 +123,7 @@ enum SidebarGroup: CaseIterable {
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview, system, commands, briefs, results, approvals, runs, tasks
     case direct, diffs, commits, modifs
-    case learn, conversation, memory, storage, jobs, wiki
+    case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
     var id: String { rawValue }
 
@@ -127,7 +131,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview, .system, .commands, .briefs, .results, .approvals, .runs, .tasks: .pilotage
         case .direct, .diffs, .commits, .modifs: .code
-        case .learn, .conversation, .memory, .storage, .jobs, .wiki: .savoir
+        case .learn, .conversation, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
         }
     }
 
@@ -148,6 +152,8 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .modifs: "Modifs"
         case .tasks: "Tâches"
         case .memory: "Mémoire"
+        case .journal: "Journal"
+        case .veille: "Veille"
         case .storage: "Stockage"
         case .jobs: "Veille emploi"
         case .wiki: "Wiki"
@@ -171,6 +177,8 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .modifs: "pencil.line"
         case .tasks: "checklist"
         case .memory: "brain"
+        case .journal: "newspaper"
+        case .veille: "binoculars"
         case .storage: "internaldrive"
         case .jobs: "briefcase"
         case .wiki: "book.closed"
