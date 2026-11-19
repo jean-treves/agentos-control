@@ -321,7 +321,7 @@ nonisolated struct CommandSpec: Decodable, Sendable, Hashable, Identifiable {
     let name: String
     let title: String
     let description: String
-    /// true: the app opens a dedicated window (Pitch) instead of the generic form.
+    /// true: the app opens a dedicated window instead of the generic form (none since Pitch left, 2026-11-19).
     let interactive: Bool
     let params: [CommandParam]
     var id: String { name }
@@ -377,54 +377,4 @@ nonisolated private struct LooseText: Decodable {
         else if let number = try? value.decode(Double.self) { text = String(number) }
         else { text = "(valeur non textuelle)" }
     }
-}
-
-/// One turn of a rehearsal of `/api/pitch/sessions` (spec §15.4): a juror's question or JT's answer.
-nonisolated struct PitchTurn: Decodable, Sendable, Hashable {
-    let speaker: String
-    /// The model asked for; empty on JT's own turns.
-    let model: String
-    /// The model that really answered, when the backend names it (Ollama does; Hermès echoes the request and
-    /// does not, D42 c): nil means unknown, never a guess. Absent on JT's turns.
-    let served: String?
-    /// The juror's backend failed this round (the others went on). Absent on JT's turns.
-    let down: Bool?
-    let text: String
-
-    var isDown: Bool { down == true }
-
-    /// Who speaks and on which model, the served one only when the host knows it.
-    var caption: String {
-        let line: String
-        if model.isEmpty {
-            line = speaker
-        } else if isDown {
-            line = "\(speaker) · \(model) · indisponible"
-        } else if let served {
-            line = served == model ? "\(speaker) · \(model)" : "\(speaker) · demandé \(model) · servi \(served)"
-        } else {
-            line = "\(speaker) · demandé \(model) · servi : inconnu"
-        }
-        return line.plainText()
-    }
-
-    /// A model wrote it: control and bidi characters must not reorder or hide what JT reads.
-    var shown: String { text.plainText(keepingLayout: true) }
-}
-
-/// A rehearsal of `/api/pitch/sessions` (spec §15.4): three jurors ask, JT answers, Opus concludes.
-nonisolated struct PitchSession: Decodable, Sendable, Hashable, Identifiable {
-    let id: String
-    let kind: String
-    let topic: String
-    let pitch: String
-    let turns: [PitchTurn]
-    let round: Int
-    /// Set once the grand jury (an Opus run) was asked; back to nil when that run ended badly.
-    let verdictRunId: String?
-    let verdict: String?
-    /// The vault note, written when the verdict is in.
-    let note: String?
-    /// Why the last grand jury run did not succeed (quota spent, killed): JT may ask again.
-    let verdictError: String?
 }

@@ -12,9 +12,8 @@ final class WebShell: NSObject {
     /// `GET /ui/index.html` answered 200 at the last check; false until then, so the native views show.
     private(set) var isAvailable = false
 
-    /// Set by MainView: select a sidebar item, open the Pitch sheet.
+    /// Set by MainView: select a sidebar item.
     @ObservationIgnored var onSelect: (SidebarItem) -> Void = { _ in }
-    @ObservationIgnored var onPitch: () -> Void = {}
 
     @ObservationIgnored let webView: WKWebView
     @ObservationIgnored private let client: HostClient
@@ -90,7 +89,6 @@ final class WebShell: NSObject {
             onSelect(item)
         case "native":
             switch body["name"] as? String {
-            case "pitch": onPitch()
             case "briefs": onSelect(.briefs)
             case "approvals": onSelect(.approvals)
             default: break

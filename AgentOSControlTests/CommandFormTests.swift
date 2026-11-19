@@ -87,12 +87,14 @@ import Testing
     }
 
     /// F2: « Ménage : appliquer » in the generic form preselected the first open proposal, one JT never saw.
-    /// The two cleanup commands are reached from Runs ▸ Ménage… only, where the list is shown first.
+    /// The two cleanup commands are reached from Runs ▸ Ménage… only, where the list is shown first; the Mac
+    /// clean-up steps from « Mac : diagnostic » in Résultats (2026-11-19).
     @Test func cleanupCommandsAreNotInTheGenericList() {
-        let specs = ["optimisation", "menage", "passover", "menage-appliquer", "pitch"].map {
+        let specs = ["optimisation", "menage", "passover", "menage-appliquer", "optimisation-proposer",
+                     "optimisation-appliquer", "drawback"].map {
             CommandSpec(name: $0, title: $0, description: "d", interactive: false, params: [])
         }
-        #expect(CommandsView.listed(specs).map(\.name) == ["optimisation", "passover", "pitch"])
+        #expect(CommandsView.listed(specs).map(\.name) == ["optimisation", "passover", "drawback"])
         #expect(CommandsView.listed([]).isEmpty)
     }
 

@@ -7,7 +7,6 @@ struct MainView: View {
     /// nil (tests, previews): the native sections only.
     @Environment(WebShell.self) private var shell: WebShell?
     @SceneStorage("section") private var section: SidebarItem = .overview
-    @State private var showsPitch = false
 
     var body: some View {
         NavigationSplitView {
@@ -28,7 +27,6 @@ struct MainView: View {
             detail(section).navigationTitle(section.title)
         }
         .frame(minWidth: 900, minHeight: 560)
-        .sheet(isPresented: $showsPitch) { PitchView() }
         .onChange(of: model.requestedSection, initial: true) { _, item in
             guard let item else { return }
             section = item
@@ -36,7 +34,6 @@ struct MainView: View {
         }
         .task {
             shell?.onSelect = { section = $0 }
-            shell?.onPitch = { showsPitch = true }
             await shell?.probe()
         }
         // The host came back: it may now serve the web UI (or have lost it).
