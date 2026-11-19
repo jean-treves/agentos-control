@@ -46,12 +46,7 @@ struct CommandsView: View {
             .padding(8)
         }
         .sheet(item: $active) { spec in
-            // An interactive command (Pitch) is its own window, not a form of fields.
-            if spec.interactive {
-                PitchView()
-            } else {
-                CommandForm(spec: spec) { values in await launch(spec, values) }
-            }
+            CommandForm(spec: spec) { values in await launch(spec, values) }
         }
         .task { await load() }
     }
@@ -85,7 +80,9 @@ struct CommandsView: View {
 
     /// Runs ▸ Ménage… shows the list before « Appliquer »; the generic form would apply whatever proposal
     /// comes first in the host's choices, one JT never saw (D24: the proposal is applied as it was shown).
-    private static let cleanupOnly: Set<String> = ["menage", "menage-appliquer"]
+    /// The Mac clean-up steps are offered next to « Mac : diagnostic » in Résultats (web), not here.
+    private static let cleanupOnly: Set<String> = ["menage", "menage-appliquer", "optimisation-proposer",
+                                                   "optimisation-appliquer"]
 
     /// Only a Drawback wakes the Mac, at the time the form sent (and the host accepted).
     static func armTime(_ command: String, _ values: [String: String]) -> Date? {

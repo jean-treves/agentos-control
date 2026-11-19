@@ -92,13 +92,12 @@ enum WebNavigation: Equatable {
 
 /// A control route the web UI may call: the security table of the bridge. Touch ID reasons are written
 /// here, never taken from the page; the exemptions are the native app's (deny, tasks, brief edit,
-/// conversation turns, pitch answers and verdict).
+/// conversation turns).
 enum BridgeAction: String, CaseIterable {
     case approve, deny, killSwitchOn, killSwitchOff, breakerReset
     case createTask, taskAction, runCommand
     case saveBrief, validateBrief, deleteBrief
     case openConversation, sendMessage, delegate, promote
-    case startPitch, answerPitch, pitchVerdict
     case startScan, runJobRadar
     case learningAnswer, repoPickFeedback, learningTutor
     case storageClean, storageTrash
@@ -115,22 +114,20 @@ enum BridgeAction: String, CaseIterable {
         case .deleteBrief: "supprimer un brief"
         case .delegate: "lancer les briefs proposés par la conversation"
         case .promote: "fusionner le travail de la conversation dans sa branche"
-        case .startPitch: "lancer une séance de pitch ou d'entretien"
         case .startScan: "lancer l'analyse du stockage"
         case .runJobRadar: "lancer job-radar"
         case .storageClean: "nettoyer un élément du stockage"
         case .storageTrash: "mettre des enregistrements d'écran à la corbeille"
-        case .deny, .createTask, .taskAction, .saveBrief, .openConversation, .sendMessage, .answerPitch,
-             .pitchVerdict, .learningAnswer, .repoPickFeedback, .learningTutor, .labsOpen, .labsGrade,
-             .labsSolution: nil
+        case .deny, .createTask, .taskAction, .saveBrief, .openConversation, .sendMessage,
+             .learningAnswer, .repoPickFeedback, .learningTutor, .labsOpen, .labsGrade, .labsSolution: nil
         }
     }
 
     var timeout: TimeInterval? {
         switch self {
-        case .runCommand, .openConversation, .sendMessage, .delegate, .promote, .learningTutor, .labsGrade,
+        case .labsGrade: HostClient.labGradeTimeout
+        case .runCommand, .openConversation, .sendMessage, .delegate, .promote, .learningTutor,
              .storageClean, .storageTrash: HostClient.slowCommandTimeout
-        case .startPitch, .answerPitch: HostClient.pitchTimeout
         default: nil
         }
     }
@@ -163,9 +160,6 @@ enum BridgePolicy {
         ("POST", "/api/conversations/*/messages", .sendMessage),
         ("POST", "/api/conversations/*/delegate", .delegate),
         ("POST", "/api/conversations/*/promote", .promote),
-        ("POST", "/api/pitch/sessions", .startPitch),
-        ("POST", "/api/pitch/sessions/*/answer", .answerPitch),
-        ("POST", "/api/pitch/sessions/*/verdict", .pitchVerdict),
         ("POST", "/api/optimize/run", .startScan),
         ("POST", "/api/jobsearch/run", .runJobRadar),
         ("POST", "/api/learning/answers", .learningAnswer),

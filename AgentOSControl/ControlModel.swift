@@ -373,53 +373,6 @@ final class ControlModel {
         reply.started ? "\(label) lancée" : "\(label) non lancée : \(reply.reason ?? "raison inconnue")"
     }
 
-    // MARK: Pitch (spec §15.4)
-
-    /// What Touch ID says when a rehearsal begins.
-    static func pitchReason(kind: String) -> String {
-        kind == "entretien" ? "lancer une séance d'entretien" : "lancer une séance de pitch"
-    }
-
-    /// Touch ID once, at the start of a rehearsal; the answers of the same session follow without it. The
-    /// host asks three jurors before it answers: if the answer never comes back, it may have gone through.
-    func startPitch(kind: String, topic: String, pitch: String) async -> PitchSession? {
-        lastError = nil  // a refused Touch ID must not show an older error
-        guard await presence.verify(Self.pitchReason(kind: kind)) else { return nil }
-        do {
-            let session = try await client.startPitch(kind: kind, topic: topic, pitch: pitch)
-            lastError = nil
-            return session
-        } catch {
-            report(error, afterSend: true)
-            return nil
-        }
-    }
-
-    func answerPitch(_ id: String, text: String) async -> PitchSession? {
-        lastError = nil
-        do {
-            let session = try await client.answerPitch(id: id, text: text)
-            lastError = nil
-            return session
-        } catch {
-            report(error, afterSend: true)
-            return nil
-        }
-    }
-
-    /// No Touch ID of its own: JT's click on « Verdict du grand jury » is the decision (one Opus run).
-    func requestPitchVerdict(_ id: String) async -> PitchSession? {
-        lastError = nil
-        do {
-            let session = try await client.requestVerdict(id: id)
-            lastError = nil
-            return session
-        } catch {
-            report(error, afterSend: true)
-            return nil
-        }
-    }
-
     // MARK: Plumbing
 
     private var openIDs: Set<String> { Set(book.open.map(\.id)) }

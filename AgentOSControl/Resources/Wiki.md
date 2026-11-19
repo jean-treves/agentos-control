@@ -24,13 +24,10 @@ cartes restent délégables.
 L'état du Mac en direct : « Santé du Mac » (le verdict et ses raisons), trois tuiles CPU, GPU et Mémoire avec la valeur du moment et l'historique (échelle fixe de 0 à 100 %), puis charge, cœurs, swap, disque libre, température et batterie (un fait absent n'est pas affiché). « Plus gourmandes » classe jusqu'à 8 apps par CPU, GPU et RAM. Seuils : sous 60 % normal, de 60 à 85 % élevé, au-dessus de 85 % critique (la mémoire suit la pression, pas la part utilisée) ; l'icône et le mot disent le niveau, la couleur ne le dit pas seule. Relu toutes les 5 s. Les chiffres viennent du widget de bureau : masqué ou en veille, la section affiche « Données indisponibles » plutôt que des valeurs périmées.
 
 ## Commandes
-Les boutons d'AgentOS : Optimisation, Passover, Promouvoir, Market-Maker, Pitch, Drawback, Ménage. Chaque
+Les boutons d'AgentOS, rangés par famille (Mac, Courrier et veille, Apprendre, Agents et relais). Chaque
 lancement demande **Touch ID** ; le suivi est dans Runs. Les briefs en attente ont leur propre section, Briefs.
-
-Pitch ouvre sa propre fenêtre : **Touch ID** une fois au début, puis trois jurés (trois rôles) posent leurs
-questions, tour par tour. Chaque question indique le modèle demandé et, quand le host le connaît, celui qui a
-répondu (« servi : inconnu » sinon : Hermès ne le dit pas). Un juré en panne est marqué indisponible, les autres
-continuent. « Verdict du grand jury » lance une analyse Opus (elle consomme ton quota Claude) ; la note est écrite dans le vault.
+Le nettoyage du Mac (proposer, puis mettre à la corbeille) se lance depuis le résultat « Mac : diagnostic »,
+dans Résultats ; le ménage des runs depuis Runs ▸ Ménage.
 
 ## Briefs
 Les briefs en attente, écrits par /passover dans Claude Code (ceux de la Conversation partent déjà validés) : tu

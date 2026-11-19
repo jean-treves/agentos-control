@@ -84,16 +84,7 @@ enum Fixture {
       {"name":"passover","title":"Passover","description":"Déléguer","interactive":false,"params":[
         {"name":"brief","label":"Brief","kind":"choice","choices":["2026-09-28-sample.md"],"default":null,"required":true,"labels":{"2026-09-28-sample.md":"Échantillon"}},
         {"name":"at","label":"Quand","kind":"datetime","choices":null,"default":"2026-09-28T19:43:00+00:00","required":true}]},
-      {"name":"pitch","title":"Pitch","description":"Jury","interactive":true,"params":[]}]}
-    """
-    static let pitch = """
-    {"id":"p_0123456789","kind":"pitch","topic":"AgentOS","pitch":"Un OS d'agents.",
-     "turns":[
-      {"speaker":"Investisseuse","model":"auto:smart","served":null,"down":false,"text":"Quel marché ?"},
-      {"speaker":"Analyste marché","model":"gemma4:31b-cloud","served":"gemma4:31b-cloud","down":false,"text":"Quels concurrents ?"},
-      {"speaker":"Expert technique","model":"auto:smart","served":null,"down":true,"text":"(juré indisponible : HTTP 402)"},
-      {"speaker":"JT","model":"","text":"Le mien."}],
-     "round":1,"verdict_run_id":null,"verdict":null,"note":null,"verdict_error":null}
+      {"name":"window","title":"Fenêtre","description":"Vue dédiée","interactive":true,"params":[]}]}
     """
     static let deepHealth = """
     {"ok":false,"generated_at":"2026-09-23T23:01:02+0200","checks":[
@@ -360,38 +351,6 @@ func makeClient(
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
     }
 
-    @Test func decodesAPitchSessionWithItsRequestedAndServedModels() async throws {
-        let session = try await makeClient(body: Fixture.pitch, recorder: recorder).pitch(id: "p_0123456789")
-        #expect(session.id == "p_0123456789" && session.round == 1 && session.verdictRunId == nil)
-        #expect(session.turns.map(\.speaker) == ["Investisseuse", "Analyste marché", "Expert technique", "JT"])
-        #expect(session.turns[0].model == "auto:smart" && session.turns[0].served == nil)  // Hermès does not say
-        #expect(session.turns[1].served == "gemma4:31b-cloud")
-        #expect(session.turns[2].isDown && !session.turns[0].isDown)
-        // The human turn has neither `served` nor `down`: it still decodes.
-        #expect(session.turns[3].served == nil && session.turns[3].down == nil && !session.turns[3].isDown)
-    }
-
-    @Test func pitchCallsWaitLongerAndCarryTheToken() async throws {
-        let client = makeClient(body: Fixture.pitch, recorder: recorder)
-        let session = try await client.startPitch(kind: "pitch", topic: "AgentOS", pitch: "Un OS d'agents.")
-        #expect(session.turns.first?.model == "auto:smart" && session.verdictRunId == nil)
-        _ = try await client.answerPitch(id: session.id, text: "Le mien.")
-        _ = try await client.requestVerdict(id: session.id)
-        _ = try await client.pitch(id: session.id)
-        let sent = await recorder.requests
-        #expect(sent.map { "\($0.httpMethod ?? "") \($0.url?.path() ?? "")" } == [
-            "POST /api/pitch/sessions", "POST /api/pitch/sessions/p_0123456789/answer",
-            "POST /api/pitch/sessions/p_0123456789/verdict", "GET /api/pitch/sessions/p_0123456789"])
-        // Three jurors answer in parallel, up to 180 s each: not the session's 5 s.
-        #expect(sent[0].timeoutInterval == HostClient.pitchTimeout && sent[1].timeoutInterval == HostClient.pitchTimeout)
-        #expect(HostClient.pitchTimeout > 180)
-        #expect(sent[0].value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
-        #expect(sent[2].value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
-        #expect(sent[3].value(forHTTPHeaderField: "Authorization") == nil)  // a read
-        let body = try #require(sent[0].httpBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) })
-        #expect(body == ["kind": "pitch", "topic": "AgentOS", "pitch": "Un OS d'agents."])
-    }
-
     @Test func controlRoutesHitTheContractPaths() async throws {
         let client = makeClient(body: Fixture.breakerClosed, recorder: recorder)
         _ = try await client.resetBreaker()
@@ -422,7 +381,7 @@ func makeClient(
 
     @Test func decodesTheCommandCatalogue() async throws {
         let specs = try await makeClient(body: Fixture.commands, recorder: recorder).commands()
-        #expect(specs.map(\.name) == ["optimisation", "passover", "pitch"])
+        #expect(specs.map(\.name) == ["optimisation", "passover", "window"])
         #expect(specs[1].params[0].choices == ["2026-09-28-sample.md"] && specs[1].params[0].defaultValue == nil)
         #expect(specs[1].params[0].labels == ["2026-09-28-sample.md": "Échantillon"] && specs[1].params[1].labels == nil)
         #expect(specs[1].params[1].defaultValue == "2026-09-28T19:43:00+00:00" && specs[2].interactive)

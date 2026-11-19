@@ -62,7 +62,7 @@ struct CommandForm: View {
                 if dates[param.name] != nil { DatePicker(param.label, selection: date(param.name)) }
             }
         default:
-            if param.name == "prompt" || param.name == "pitch" {
+            if param.name == "prompt" {
                 VStack(alignment: .leading) {
                     Text(verbatim: param.label)
                     TextEditor(text: text(param.name)).frame(minHeight: 100)
