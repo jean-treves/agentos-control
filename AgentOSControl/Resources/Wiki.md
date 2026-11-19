@@ -44,6 +44,9 @@ Sans réponse avant le délai : refus. Chaque nouvelle demande envoie une notifi
 ## Runs
 Chaque exécution d'un agent : source, statut, durée, journal. Un run appartient à une tâche.
 
+## Traces
+Phoenix (127.0.0.1:6006) dans la page : une trace par run fini, rebâtie depuis le journal (outils, arbitre, approbations et leur attente, vérification, note Haiku). Une vue, jamais une source : la commande « Phoenix : exporter les traces » envoie les runs pas encore exportés. Phoenix éteint : la section dit comment le relancer.
+
 ## Direct
 Le journal d'AgentOS en direct, comme agentos tail dans tmux : deux colonnes, Claude et Hermès, une ligne par événement (heure, run, type, résumé), relues toutes les 3 s tant que la section est ouverte, en rouge pour les refus, les erreurs, le budget et le disjoncteur, en vert pour le début et la fin d'un run, et un clic sur une ligne copie l'identifiant du run.
 

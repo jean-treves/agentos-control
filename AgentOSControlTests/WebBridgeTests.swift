@@ -173,6 +173,7 @@ import Testing
         #expect(target("agentos://section/journal/graphes") == DeepLink.Target(item: .journal, route: "journal/graphes"))
         #expect(target("agentos://section/memory/x-1") == DeepLink.Target(item: .memory, route: "memoire/x-1"))
         #expect(target("agentos://section/veille") == DeepLink.Target(item: .veille, route: nil))
+        #expect(target("agentos://section/traces") == DeepLink.Target(item: .traces, route: nil))
         #expect(target("agentos://section/journal/..") == nil)
     }
 
@@ -191,7 +192,7 @@ import Testing
         #expect(WebSection.url(for: "apercu", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/apercu")
         #expect(Set(WebSection.ids.values) == ["apercu", "systeme", "commandes", "resultats", "runs", "direct",
                                                "diffs", "commits", "modifs", "stockage", "emploi", "apprendre",
-                                               "memoire", "journal", "veille"])
+                                               "memoire", "journal", "veille", "traces"])
         #expect(WebSection.item(for: "emploi") == .jobs && WebSection.item(for: "briefs") == .briefs)
         #expect(WebSection.item(for: "nope") == nil)
         #expect(WebSection.item(for: "apprendre") == .learn)
@@ -217,6 +218,15 @@ import Testing
         #expect(WebNavigation.decide(URL(string: "obsidian://open?vault=JT-Vault&file=a")!, host: host) == .external)
         #expect(WebNavigation.decide(URL(string: "obsidian://new?vault=JT-Vault&file=a")!, host: host) == .cancel)
         #expect(WebNavigation.decide(URL(string: "obsidian://advanced-uri?commandid=x")!, host: host) == .cancel)
+    }
+
+    /// The « Traces » iframe loads Phoenix in place; Phoenix as the page itself, or another port, does not.
+    @Test func onlyTheTracesIframeLoadsPhoenixInPlace() {
+        let phoenix = URL(string: "http://127.0.0.1:6006/projects/UHJvamVjdDoy")!
+        #expect(WebNavigation.decide(phoenix, host: host, mainFrame: false) == .allow)
+        #expect(WebNavigation.decide(phoenix, host: host) == .external)
+        #expect(WebNavigation.decide(URL(string: "http://127.0.0.1:6007/")!, host: host, mainFrame: false) == .external)
+        #expect(WebNavigation.decide(URL(string: "http://localhost:6006/")!, host: host, mainFrame: false) == .external)
     }
 
     @Test func webUIProbeNeeds200() async {

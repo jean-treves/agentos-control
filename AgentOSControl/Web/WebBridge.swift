@@ -6,6 +6,7 @@ enum WebSection {
         .overview: "apercu", .system: "systeme", .commands: "commandes", .results: "resultats", .runs: "runs",
         .direct: "direct", .diffs: "diffs", .commits: "commits", .modifs: "modifs", .storage: "stockage",
         .jobs: "emploi", .learn: "apprendre", .memory: "memoire", .journal: "journal", .veille: "veille",
+        .traces: "traces",
     ]
 
     static func item(for id: String) -> SidebarItem? {
@@ -79,11 +80,16 @@ struct WebOrigin: Equatable {
 enum WebNavigation: Equatable {
     case allow, external, cancel
 
+    /// The local Phoenix (`~/PyCharmMiscProject/infra/phoenix`, LaunchAgent com.jean.phoenix).
+    static let phoenix = WebOrigin(scheme: "http", host: "127.0.0.1", port: 6006)
+
     /// Only the host's `/ui/` pages load in place; another web link opens in the default browser, an
     /// `obsidian://open` link (Mémoire's « Ouvrir ») in Obsidian; a file URL (or any other scheme, any other
-    /// Obsidian action) goes nowhere.
-    static func decide(_ url: URL, host: URL) -> WebNavigation {
+    /// Obsidian action) goes nowhere. The one exception: the « Traces » section's iframe, which loads
+    /// the local Phoenix (trace viewer) in place, as a subframe only (the page's CSP frames nothing else).
+    static func decide(_ url: URL, host: URL, mainFrame: Bool = true) -> WebNavigation {
         if let origin = WebOrigin(url), origin == WebOrigin(host), url.path().hasPrefix("/ui/") { return .allow }
+        if !mainFrame, WebOrigin(url) == phoenix { return .allow }
         let scheme = url.scheme?.lowercased() ?? ""
         if scheme == "obsidian" { return url.host()?.lowercased() == "open" ? .external : .cancel }
         return ["http", "https", "mailto"].contains(scheme) ? .external : .cancel

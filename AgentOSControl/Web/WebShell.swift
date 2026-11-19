@@ -115,7 +115,7 @@ final class WebShell: NSObject {
 extension WebShell: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
-        switch WebNavigation.decide(url, host: host) {
+        switch WebNavigation.decide(url, host: host, mainFrame: action.targetFrame?.isMainFrame ?? true) {
         case .allow: return .allow
         case .external:
             if action.navigationType == .linkActivated || action.targetFrame == nil { NSWorkspace.shared.open(url) }

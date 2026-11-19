@@ -77,7 +77,7 @@ struct MainView: View {
         switch item {
         case .overview: OverviewView()
         case .system: SystemView()
-        case .learn, .journal, .veille:
+        case .learn, .journal, .veille, .traces:
             // Web only: no SwiftUI screen behind them.
             ContentUnavailableView("\(item.title) indisponible", systemImage: item.symbol,
                                    description: Text("Le host ne sert pas l'interface web (/ui/)."))
@@ -118,7 +118,7 @@ enum SidebarGroup: CaseIterable {
 
 /// Sidebar sections, in display order (grouped under `SidebarGroup`).
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
-    case overview, system, commands, briefs, results, approvals, runs, tasks
+    case overview, system, commands, briefs, results, approvals, runs, traces, tasks
     case direct, diffs, commits, modifs
     case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
@@ -126,7 +126,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
     var group: SidebarGroup {
         switch self {
-        case .overview, .system, .commands, .briefs, .results, .approvals, .runs, .tasks: .pilotage
+        case .overview, .system, .commands, .briefs, .results, .approvals, .runs, .traces, .tasks: .pilotage
         case .direct, .diffs, .commits, .modifs: .code
         case .learn, .conversation, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
         }
@@ -143,6 +143,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .results: "Résultats"
         case .approvals: "Approbations"
         case .runs: "Runs"
+        case .traces: "Traces"
         case .direct: "Direct"
         case .diffs: "Diffs"
         case .commits: "Commits"
@@ -168,6 +169,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .results: "doc.text.magnifyingglass"
         case .approvals: "hand.raised"
         case .runs: "list.bullet.rectangle"
+        case .traces: "point.3.connected.trianglepath.dotted"
         case .direct: "waveform.path.ecg"
         case .diffs: "plusminus"
         case .commits: "arrow.triangle.branch"
