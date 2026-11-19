@@ -63,6 +63,14 @@ Le travail confié aux agents. « En cours » par défaut ; « Toutes » montre 
 Une recherche, deux sources : le vault et les documents, et les sessions ai-memory.
 Clic sur une note : Obsidian. Clic sur une session : sa page. Filtre par source, tri par pertinence ou par date.
 
+## Journal
+Les newsletters en journal : édition de midi (recap du matin) et édition du soir, avec l'archive par date ; « Graphes » réunit les graphiques du jour.
+Lecture seule : la commande « Newsletters : recap matin et soir » le remplit.
+
+## Veille
+« Pour toi » (les dix dépôts du jour), « Général » (tendances GitHub gardées par le recap) et les concepts qui montent dans les newsletters et les dépôts.
+Lecture seule.
+
 ## Stockage
 Disque libre et dernier scan d'optimisation.
 « Copier » met la commande de nettoyage dans le presse-papiers : rien ne s'exécute, tu la lances toi-même.

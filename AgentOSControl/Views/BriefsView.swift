@@ -72,8 +72,9 @@ struct BriefsView: View {
         .sheet(item: $editing) { detail in
             BriefEditor(detail: detail) { text in await save(detail.name, text) }
         }
-        // No read while every window of the app is hidden (minimised, behind others, other Space).
-        .task { await pollEvery(.seconds(10)) { if NSApp.occlusionState.contains(.visible) { await load() } } }
+        // First read on appearance; then none while every window of the app is hidden (minimised,
+        // behind others, other Space).
+        .task { await pollEvery(.seconds(10)) { if !loaded || NSApp.occlusionState.contains(.visible) { await load() } } }
     }
 
     static func obsidianURL(for name: String) -> URL {
