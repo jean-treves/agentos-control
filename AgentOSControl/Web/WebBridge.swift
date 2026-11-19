@@ -5,7 +5,7 @@ enum WebSection {
     static let ids: [SidebarItem: String] = [
         .overview: "apercu", .system: "systeme", .commands: "commandes", .results: "resultats", .runs: "runs",
         .direct: "direct", .diffs: "diffs", .commits: "commits", .modifs: "modifs", .storage: "stockage",
-        .jobs: "emploi", .learn: "apprendre",
+        .jobs: "emploi", .learn: "apprendre", .memory: "memoire", .journal: "journal", .veille: "veille",
     ]
 
     static func item(for id: String) -> SidebarItem? {
@@ -27,14 +27,32 @@ enum WebSection {
     }
 }
 
-/// `agentos://section/<id>` (the desktop widget): a known section id and nothing else, no action, no parameter.
+/// `agentos://section/<id>[/<page>…]` (the desktop widget): a known section id, optionally a page of a web
+/// section (`journal/graphes`: lowercase letters, digits and dashes, two levels at most); no action, no parameter.
 enum DeepLink {
-    static func section(from url: URL) -> SidebarItem? {
+    struct Target: Equatable {
+        let item: SidebarItem
+        /// `journal/graphes` for a page of a web section; nil for the section itself.
+        let route: String?
+    }
+
+    static let maxPageDepth = 2
+
+    static func target(from url: URL) -> Target? {
         guard url.scheme?.lowercased() == "agentos", url.host() == "section", url.port == nil, url.user() == nil,
               url.query() == nil, url.fragment() == nil else { return nil }
-        let parts = url.path().split(separator: "/", omittingEmptySubsequences: false)
-        guard parts.count == 2, parts[0].isEmpty else { return nil }
-        return WebSection.item(for: String(parts[1]))
+        let parts = url.path().split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 2, parts[0].isEmpty, let item = WebSection.item(for: parts[1]) else { return nil }
+        let pages = parts.dropFirst(2)
+        guard !pages.isEmpty else { return Target(item: item, route: nil) }
+        guard pages.count <= maxPageDepth, let id = WebSection.ids[item], pages.allSatisfy(isPage) else { return nil }
+        return Target(item: item, route: ([id] + pages).joined(separator: "/"))
+    }
+
+    static func section(from url: URL) -> SidebarItem? { target(from: url)?.item }
+
+    private static func isPage(_ segment: String) -> Bool {
+        !segment.isEmpty && segment.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "-" }
     }
 }
 
@@ -61,11 +79,14 @@ struct WebOrigin: Equatable {
 enum WebNavigation: Equatable {
     case allow, external, cancel
 
-    /// Only the host's `/ui/` pages load in place; another web link opens in the default browser; a file
-    /// URL (or any other scheme) goes nowhere.
+    /// Only the host's `/ui/` pages load in place; another web link opens in the default browser, an
+    /// `obsidian://open` link (Mémoire's « Ouvrir ») in Obsidian; a file URL (or any other scheme, any other
+    /// Obsidian action) goes nowhere.
     static func decide(_ url: URL, host: URL) -> WebNavigation {
         if let origin = WebOrigin(url), origin == WebOrigin(host), url.path().hasPrefix("/ui/") { return .allow }
-        return ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") ? .external : .cancel
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "obsidian" { return url.host()?.lowercased() == "open" ? .external : .cancel }
+        return ["http", "https", "mailto"].contains(scheme) ? .external : .cancel
     }
 }
 
@@ -79,7 +100,9 @@ enum BridgeAction: String, CaseIterable {
     case openConversation, sendMessage, delegate, promote
     case startPitch, answerPitch, pitchVerdict
     case startScan, runJobRadar
-    case learningAnswer, repoPickFeedback
+    case learningAnswer, repoPickFeedback, learningTutor
+    case storageClean, storageTrash
+    case labsOpen, labsGrade, labsSolution
 
     var reason: String? {
         switch self {
@@ -95,14 +118,18 @@ enum BridgeAction: String, CaseIterable {
         case .startPitch: "lancer une séance de pitch ou d'entretien"
         case .startScan: "lancer l'analyse du stockage"
         case .runJobRadar: "lancer job-radar"
+        case .storageClean: "nettoyer un élément du stockage"
+        case .storageTrash: "mettre des enregistrements d'écran à la corbeille"
         case .deny, .createTask, .taskAction, .saveBrief, .openConversation, .sendMessage, .answerPitch,
-             .pitchVerdict, .learningAnswer, .repoPickFeedback: nil
+             .pitchVerdict, .learningAnswer, .repoPickFeedback, .learningTutor, .labsOpen, .labsGrade,
+             .labsSolution: nil
         }
     }
 
     var timeout: TimeInterval? {
         switch self {
-        case .runCommand, .openConversation, .sendMessage, .delegate, .promote: HostClient.slowCommandTimeout
+        case .runCommand, .openConversation, .sendMessage, .delegate, .promote, .learningTutor, .labsGrade,
+             .storageClean, .storageTrash: HostClient.slowCommandTimeout
         case .startPitch, .answerPitch: HostClient.pitchTimeout
         default: nil
         }
@@ -143,6 +170,12 @@ enum BridgePolicy {
         ("POST", "/api/jobsearch/run", .runJobRadar),
         ("POST", "/api/learning/answers", .learningAnswer),
         ("POST", "/api/repo-picks/feedback", .repoPickFeedback),
+        ("POST", "/api/learning/tutor", .learningTutor),
+        ("POST", "/api/storage/clean/*", .storageClean),
+        ("POST", "/api/storage/trash", .storageTrash),
+        ("POST", "/api/labs/open", .labsOpen),
+        ("POST", "/api/labs/grade", .labsGrade),
+        ("POST", "/api/labs/solution", .labsSolution),
     ]
 
     /// Main frame of the configured host only: a sub-frame or another origin never reaches the token.

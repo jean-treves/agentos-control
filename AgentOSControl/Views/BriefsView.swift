@@ -18,6 +18,8 @@ struct BriefsView: View {
     @State private var message: String?
     /// A validation or launch is in flight (Touch ID included): no second click.
     @State private var busy = false
+    /// Last successful read, for « mis à jour il y a … ».
+    @State private var updatedAt: Date?
 
     var body: some View {
         List(briefs) { brief in
@@ -49,6 +51,19 @@ struct BriefsView: View {
                 ContentUnavailableView("Aucun brief en attente", systemImage: "doc.text")
             }
         }
+        .safeAreaInset(edge: .top) {
+            HStack {
+                Spacer()
+                if let updatedAt {
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                        Text("mis à jour \(updatedAt, format: .relative(presentation: .named))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Button("Rafraîchir") { Task { await load() } }
+            }
+            .padding([.horizontal, .top], 8)
+        }
         .safeAreaInset(edge: .bottom) {
             if let shown = loadError ?? message {
                 Text(verbatim: shown).font(.caption).foregroundStyle(.secondary).padding(6)
@@ -57,7 +72,8 @@ struct BriefsView: View {
         .sheet(item: $editing) { detail in
             BriefEditor(detail: detail) { text in await save(detail.name, text) }
         }
-        .task { await pollEvery(.seconds(10)) { await load() } }
+        // No read while every window of the app is hidden (minimised, behind others, other Space).
+        .task { await pollEvery(.seconds(10)) { if NSApp.occlusionState.contains(.visible) { await load() } } }
     }
 
     static func obsidianURL(for name: String) -> URL {
@@ -77,6 +93,7 @@ struct BriefsView: View {
         do {
             briefs = try await model.client.briefs()
             loaded = true
+            updatedAt = .now
             loadError = nil
         } catch {
             loadError = error.localizedDescription

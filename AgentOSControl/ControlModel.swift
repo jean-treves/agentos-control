@@ -197,13 +197,19 @@ final class ControlModel {
 
     /// A section asked from outside (`agentos://section/<id>`), read by MainView even when it opens later.
     private(set) var requestedSection: SidebarItem?
+    /// A page inside a web section (`journal/graphes`), set with `requestedSection`.
+    private(set) var requestedRoute: String?
 
-    func request(section: SidebarItem) {
+    func request(section: SidebarItem, route: String? = nil) {
+        requestedRoute = route
         requestedSection = section
         openWindow()
     }
 
-    func clearSectionRequest() { requestedSection = nil }
+    func clearSectionRequest() {
+        requestedSection = nil
+        requestedRoute = nil
+    }
 
     func setKillSwitch(_ on: Bool) async {
         guard await presence.verify(on ? "activer l'arrêt d'urgence" : "désactiver l'arrêt d'urgence") else { return }

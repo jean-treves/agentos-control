@@ -20,6 +20,8 @@ final class WebShell: NSObject {
     @ObservationIgnored private let client: HostClient
     @ObservationIgnored private let bridge: WebBridge
     @ObservationIgnored private var shown: String?
+    /// A page to open with the next `show` of its section (`journal/graphes`, from a deep link).
+    @ObservationIgnored var pendingRoute: String?
     @ObservationIgnored private var hasLoaded = false
     @ObservationIgnored private let logger = Logger(subsystem: "com.jeantreves.agentoscontrol", category: "web")
 
@@ -55,10 +57,15 @@ final class WebShell: NSObject {
     }
 
     func show(_ id: String) {
-        guard id != shown || !hasLoaded else { return }
-        shown = id
+        let route = pendingRoute.flatMap { $0.hasPrefix(id + "/") ? $0 : nil }
+        if route != nil { pendingRoute = nil }
+        // The section already on screen, maybe on one of its pages: left as it is.
+        let onScreen = shown == id || (shown?.hasPrefix(id + "/") ?? false)
+        guard route != nil || !onScreen || !hasLoaded else { return }
+        let target = route ?? id
+        shown = target
         if hasLoaded && !webView.isLoading {
-            webView.callAsyncJavaScript("window.AgentOSBridge.show(section)", arguments: ["section": id],
+            webView.callAsyncJavaScript("window.AgentOSBridge.show(section)", arguments: ["section": target],
                                         in: nil, in: .page) { [logger] result in
                 if case .failure(let error) = result {
                     logger.error("show failed: \(error.localizedDescription, privacy: .public)")
@@ -66,7 +73,7 @@ final class WebShell: NSObject {
             }
             return
         }
-        guard let url = WebSection.url(for: id, host: host) else { return }
+        guard let url = WebSection.url(for: target, host: host) else { return }
         hasLoaded = true
         webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
     }

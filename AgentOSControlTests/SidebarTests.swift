@@ -5,7 +5,7 @@ import Testing
 
 @Suite struct SidebarTests {
     @Test func sectionsInTheOrderOfSpec16() {
-        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Tâches", "Direct", "Diffs", "Commits", "Modifs", "Apprendre", "Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"])
+        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Tâches", "Direct", "Diffs", "Commits", "Modifs", "Apprendre", "Conversation", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"])
         #expect(Set(SidebarItem.allCases.map(\.symbol)).count == SidebarItem.allCases.count)
     }
 
@@ -15,7 +15,7 @@ import Testing
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
             ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Tâches"],
             ["Direct", "Diffs", "Commits", "Modifs"],
-            ["Apprendre", "Conversation", "Mémoire", "Stockage", "Veille emploi", "Wiki"],
+            ["Apprendre", "Conversation", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
         ])
         #expect(SidebarGroup.allCases.flatMap(\.items).count == SidebarItem.allCases.count)
         #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")

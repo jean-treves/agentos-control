@@ -9,10 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The windows to count; a seam so tests do not depend on what other suites have on screen.
     var windows: () -> [NSWindow] = { NSApp.windows }
     /// Registered with `openMainWindow`; a link that arrives before (cold launch) waits for it.
-    var openSection: ((SidebarItem) -> Void)? {
+    var openSection: ((DeepLink.Target) -> Void)? {
         didSet { if let pendingSection, let openSection { self.pendingSection = nil; openSection(pendingSection) } }
     }
-    private var pendingSection: SidebarItem?
+    private var pendingSection: DeepLink.Target?
     private var observers: [any NSObjectProtocol] = []
 
     /// Pure so it can be tested: the Dock icon and ⌘-Tab follow the windows.
@@ -61,8 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// `agentos://section/<id>`: JT clicked the widget, so the section comes to the front; any other link is ignored.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let item = urls.lazy.compactMap(DeepLink.section(from:)).last else { return }
-        if let openSection { openSection(item) } else { pendingSection = item }
+        guard let target = urls.lazy.compactMap(DeepLink.target(from:)).last else { return }
+        if let openSection { openSection(target) } else { pendingSection = target }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
