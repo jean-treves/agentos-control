@@ -24,12 +24,19 @@ if pgrep -f "$DEST/Contents/MacOS/" >/dev/null; then die "AgentOS tourne : menu 
 xcodegen generate --quiet
 # The log hides Xcode 27's harmless CoreSimulator/CoreDevice noise; it is shown only on failure.
 mkdir -p build
+# DEVELOPMENT_TEAM=<team id> ./Scripts/build_app.sh signs with that team (free personal team is
+# enough): the Notification Center widgets are only listed then. Without it, ad hoc as before.
+signing=()
+if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
+  signing=(DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development"
+           -allowProvisioningUpdates)
+fi
 if ! xcodebuild -project AgentOSControl.xcodeproj -scheme AgentOSControl -configuration Release \
-  -derivedDataPath build build -quiet >build/build_app.log 2>&1; then
+  -derivedDataPath build ${signing[@]+"${signing[@]}"} build -quiet >build/build_app.log 2>&1; then
   grep -E 'error:|BUILD FAILED' build/build_app.log >&2 || tail -n 40 build/build_app.log >&2
   die "build Release en échec (journal complet : build/build_app.log)"
 fi
-codesign --force --sign - "$BUILT"
+[[ -n "${DEVELOPMENT_TEAM:-}" ]] || codesign --force --sign - "$BUILT"
 
 mkdir -p "$APPS_DIR"
 rsync -a --delete "$BUILT/" "$DEST/"
