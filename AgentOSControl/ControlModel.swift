@@ -15,6 +15,9 @@ final class ControlModel {
     private(set) var killSwitchOn = false
     private(set) var breaker: BreakerStatus?
     private(set) var activeRuns: [RunSummary] = []
+    private(set) var briefs: [BriefSummary] = []
+    /// Tracks unseen briefs; persisted to AppStorage("briefsSeen").
+    @ObservationIgnored private(set) var briefsInbox = BriefsInbox(seenRaw: UserDefaults.standard.string(forKey: "briefsSeen") ?? "")
     /// nil until the notifier answers (or forever without one).
     private(set) var notificationsAuthorized: Bool?
     /// The approval JT asked to see by clicking its notification; the window shows that card, then clears it.
@@ -91,6 +94,7 @@ final class ControlModel {
             while !Task.isCancelled {
                 await refreshApprovals()
                 if tick % 5 == 0 { await refreshStatus() }
+                if tick % 15 == 0 { await refreshBriefs() }
                 tick += 1
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -134,6 +138,28 @@ final class ControlModel {
             logger.error("status refresh failed: \(error.localizedDescription, privacy: .public)")
         }
         if let notifier { await setNotificationsAuthorized(await notifier.isAuthorized()) }
+    }
+
+    func refreshBriefs() async {
+        do {
+            briefs = try await client.briefs()
+            // Persist the unseen set to AppStorage
+            UserDefaults.standard.set(briefsInbox.seenRaw, forKey: "briefsSeen")
+        } catch {
+            logger.notice("briefs refresh failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Mark all currently listed briefs as seen.
+    func markBriefsSeen() {
+        for brief in briefs {
+            briefsInbox.markSeen(brief)
+        }
+        UserDefaults.standard.set(briefsInbox.seenRaw, forKey: "briefsSeen")
+    }
+
+    var unseenBriefsCount: Int {
+        briefsInbox.unseenCount(briefs)
     }
 
     /// Nothing is posted until notifications are allowed, so the moment they are (first answer, or

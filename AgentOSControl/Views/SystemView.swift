@@ -71,7 +71,7 @@ private extension ActivitySummary.Level {
     }
 }
 
-private struct SystemHeadline: View {
+struct SystemHeadline: View {
     let verdict: Activity.Verdict?
 
     var body: some View {
@@ -97,7 +97,7 @@ private struct SystemHeadline: View {
 }
 
 /// Title, the big current value with its level (icon and word), a detail line, and the history chart on 0...100.
-private struct SystemTile: View {
+struct SystemTile: View {
     let tile: ActivitySummary.Tile
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -136,7 +136,7 @@ private struct SystemTile: View {
     }
 }
 
-private struct SystemFacts: View {
+struct SystemFacts: View {
     let facts: [ActivitySummary.Fact]
 
     var body: some View {
@@ -153,7 +153,7 @@ private struct SystemFacts: View {
 }
 
 /// One column of the heaviest apps: the name and the value written on the row, a bar under them.
-private struct SystemBars: View {
+struct SystemBars: View {
     let title: String
     let bars: [ActivitySummary.Bar]
 
