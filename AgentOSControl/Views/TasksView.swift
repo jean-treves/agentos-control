@@ -8,26 +8,25 @@ struct TasksView: View {
     @State private var error: String?
     @State private var showingNewTask = false
     @State private var showFinished = false
+    /// Set by each poll: « depuis 15 min » and « prochaine : aujourd'hui 19:00 » move even when the list stays the same.
+    /// Not a TimelineView: in a List row it broke macOS's row heights (lines with buttons were cut to one line).
+    @State private var now = Date()
 
     var body: some View {
-        // The lines say « depuis 15 min » and « prochaine : aujourd'hui 19:00 »: they must move even while the
-        // polled list stays the same.
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let board = TaskSection.board(tasks, showFinished: showFinished)
-            List {
-                ForEach(board, id: \.section) { group in
-                    Section(group.section.title) {
-                        ForEach(group.tasks) { task in row(task, now: context.date) }
-                    }
+        let board = TaskSection.board(tasks, showFinished: showFinished)
+        List {
+            ForEach(board, id: \.section) { group in
+                Section(group.section.title) {
+                    ForEach(group.tasks) { task in row(task) }
                 }
             }
-            .overlay {
-                if board.isEmpty {
-                    ContentUnavailableView {
-                        Label((tasks.isEmpty ? error : nil) ?? "Aucune tâche en cours", systemImage: "checklist")
-                    } description: {
-                        if !tasks.isEmpty { Text("\(tasks.count) tâche\(tasks.count > 1 ? "s" : "") au total") }
-                    }
+        }
+        .overlay {
+            if board.isEmpty {
+                ContentUnavailableView {
+                    Label((tasks.isEmpty ? error : nil) ?? "Aucune tâche en cours", systemImage: "checklist")
+                } description: {
+                    if !tasks.isEmpty { Text("\(tasks.count) tâche\(tasks.count > 1 ? "s" : "") au total") }
                 }
             }
         }
@@ -52,12 +51,11 @@ struct TasksView: View {
         .task { await pollEvery(.seconds(5)) { await load() } }
     }
 
-    private func row(_ task: AgentTask, now: Date) -> some View {
+    private func row(_ task: AgentTask) -> some View {
         HStack {
             VStack(alignment: .leading) {
                 Text(task.title).font(.headline).lineLimit(1)
-                Text(TaskSection.statusLine(task, now: now))
-                    .font(.callout)
+                Text(TaskSection.statusLine(task, now: now)).font(.callout)
                 Text([task.engine, task.profile, task.project].compactMap { $0 }.filter { !$0.isEmpty }
                     .joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
@@ -70,6 +68,7 @@ struct TasksView: View {
     }
 
     private func load() async {
+        now = Date()
         do {
             tasks = try await model.client.tasks()
             error = nil

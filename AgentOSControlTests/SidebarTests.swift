@@ -4,7 +4,7 @@ import Testing
 @testable import AgentOSControl
 
 @Suite struct SidebarTests {
-    /// 12 entries instead of 21 (2026-11-22): Aperçu, Commandes and Code hold their former sections as tabs;
+    /// 13 entries instead of 21 (2026-11-22): Aperçu, Commandes and Code hold their former sections as tabs;
     /// Conversation leaves the sidebar (Passover does its job) but keeps its page.
     @Test func hubsInTheOrderOfTheSidebar() {
         #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
