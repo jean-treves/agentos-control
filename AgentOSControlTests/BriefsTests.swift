@@ -105,13 +105,18 @@ import Testing
         approval.originMode = "auto"
         approval.escalatedBy = "arbiter"
         approval.reason = "doute sur la cible"
-        #expect(ApprovalOrigin.label(approval)
-                == "gemma4:31b-cloud via Hermès · run 0f0e0d0c · Auto · remontée par l'arbitre : doute sur la cible")
+        // Who asks on one line, why it reached JT on its own (the popover cut the reason off when they shared one).
+        #expect(ApprovalOrigin.label(approval) == "gemma4:31b-cloud via Hermès · run 0f0e0d0c · Auto")
+        #expect(ApprovalOrigin.why(approval) == "Remontée par l'arbitre : doute sur la cible")
         approval.actionClass = "out_of_mandate"
         approval.escalatedBy = nil
         approval.reason = "réseau"
         #expect(ApprovalOrigin.isOutOfMandate(approval))
-        #expect(ApprovalOrigin.label(approval).hasSuffix("hors mandat · réseau"))
+        #expect(ApprovalOrigin.why(approval) == "Hors mandat : réseau")
+        approval.reason = nil
+        #expect(ApprovalOrigin.why(approval) == "Hors mandat")
+        approval.actionClass = "confirm"
+        #expect(ApprovalOrigin.why(approval) == nil)
         #expect(ApprovalOrigin.engines([approval, Approval(id: "b", ts: 0, capability: nil, target: nil,
                                                            runId: nil, timeoutAt: 0)]) == ["", "hermes-cli"])
     }

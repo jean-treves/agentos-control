@@ -63,15 +63,23 @@ struct ApprovalRow: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
+            // fixedSize: in the menu bar popover these lines were cut to one line each instead of wrapping.
+            if let why = ApprovalOrigin.why(state.approval) {
+                Text(verbatim: why).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+            }
             if let target = state.approval.target {
-                Text(target).font(.caption.monospaced()).lineLimit(3).textSelection(.enabled)
+                Text(verbatim: ApprovalOrigin.commandPreview(target))
+                    .font(.caption.monospaced()).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .help(target)  // the whole command on hover
+                    .textSelection(.enabled)
             }
             if let summary = context?.summary, !summary.isEmpty {
-                Text(summary).font(.caption).foregroundStyle(.secondary)
+                Text(summary).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             let origin = ApprovalOrigin.label(state.approval)
             if !origin.isEmpty {
                 Text(verbatim: origin).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             let wording = ApprovalOrigin.wording(for: state.approval)
             HStack {

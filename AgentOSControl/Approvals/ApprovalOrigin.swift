@@ -87,14 +87,31 @@ nonisolated enum ApprovalOrigin {
         case let other?: other
         case nil: nil
         }
-        var parts = [engine, approval.runId.map { "run \($0.prefix(8))" }, approval.originMode.map(modeLabel)]
-        if isOutOfMandate(approval) { parts.append("hors mandat") }
-        if approval.escalatedBy == "arbiter" {
-            parts.append("remontée par l'arbitre : \(approval.reason ?? "sans raison")")
-        } else if let reason = approval.reason {
-            parts.append(reason)
-        }
+        let parts = [engine, approval.runId.map { "run \($0.prefix(8))" }, approval.originMode.map(modeLabel)]
         return parts.compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Why the request reached JT, on a line of its own: sharing the origin line, it was cut after « hors mandat ·
+    /// hors… » in the popover and JT refused a false alarm without reading it (2026-11-22, run 3fb545b3).
+    static func why(_ approval: Approval) -> String? {
+        if approval.escalatedBy == "arbiter" {
+            return "Remontée par l'arbitre : \(approval.reason ?? "sans raison")"
+        }
+        if isOutOfMandate(approval) { return approval.reason.map { "Hors mandat : \($0)" } ?? "Hors mandat" }
+        return approval.reason
+    }
+
+    static let previewLength = 160
+
+    /// The command's first non-empty line, cut at `previewLength`, and how many lines follow: an inline script showed
+    /// as its first line and « … », the rest out of sight.
+    static func commandPreview(_ command: String) -> String {
+        let lines = command.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let first = lines.firstIndex(where: { !$0.isEmpty }) else { return "" }
+        let rest = lines[(first + 1)...].lastIndex { !$0.isEmpty }.map { $0 - first } ?? 0
+        let head = lines[first].count > previewLength ? lines[first].prefix(previewLength) + "…" : lines[first]
+        return rest > 0 ? "\(head) (+\(rest) lignes)" : String(head)
     }
 
     /// Distinct engines of the open requests, for the filter ("" = origin unknown).

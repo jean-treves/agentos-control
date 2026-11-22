@@ -52,6 +52,25 @@ import UserNotifications
         }
     }
 
+    /// The card JT refused on 2026-11-22 (run 3fb545b3): a twelve-line `node -e` showed as its first line and « … »,
+    /// and the reason was cut after « hors mandat · hors… ». The reason has its own line; the command shows its first
+    /// line and how many follow.
+    @Test func theReasonAndTheCommandOfTheRefusedCardAreReadable() {
+        let command = "cd server && node --input-type=module -e \"\nimport { orderRepos } from './diffkit.js';\n"
+            + (1...10).map { "const r\($0) = 1;" }.joined(separator: "\n")
+        var refused = Approval(id: "o2", ts: 1_790_000_000, capability: "terminal", target: command, runId: nil,
+                               timeoutAt: 1_790_000_300)
+        refused.actionClass = "out_of_mandate"
+        refused.reason = "hors du worktree : /path/to/ai-infra-model-drift"
+        #expect(ApprovalOrigin.why(refused) == "Hors mandat : hors du worktree : /path/to/ai-infra-model-drift")
+        #expect(ApprovalOrigin.commandPreview(refused.target ?? "")
+                == "cd server && node --input-type=module -e \" (+11 lignes)")
+        #expect(ApprovalOrigin.commandPreview("git status") == "git status")
+        let long = String(repeating: "a", count: 300)
+        #expect(ApprovalOrigin.commandPreview(long) == String(repeating: "a", count: 160) + "…")
+        #expect(ApprovalOrigin.commandPreview("\n\n  ls -la\n") == "ls -la")
+    }
+
     /// The menu bar popover shows the same cards in a fixed width. The long out-of-mandate labels have to fit it,
     /// one button above the other: side by side they need about 584 pt, and the words cut are the ones this change
     /// adds (review of 7d). In every phase: beside the stack, « Touch ID… » and the spinner pushed the row over
