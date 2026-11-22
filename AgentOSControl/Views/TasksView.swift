@@ -1,46 +1,39 @@
 import SwiftUI
 
-/// Tasks: status, add (`source=app`, set by the server), cancel, pause, resume.
+/// Tasks: what runs now, what is scheduled and when, what waits; add (`source=app`, set by the server), cancel,
+/// pause, resume.
 struct TasksView: View {
     @Environment(ControlModel.self) private var model
     @State private var tasks: [AgentTask] = []
     @State private var error: String?
     @State private var showingNewTask = false
-    @State private var filter = TaskFilter.inProgress
+    @State private var showFinished = false
 
     var body: some View {
-        List(shown) { task in
-            HStack {
-                VStack(alignment: .leading) {
-                    Text(task.title).font(.headline).lineLimit(1)
-                    Text([task.status, task.pausedReason, task.engine, task.profile, task.project]
-                        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                ForEach(TaskAction.available(for: task.status), id: \.self) { action in
-                    Button(action.label) { Task { await perform(action, on: task) } }
+        // The lines say « depuis 15 min » and « prochaine : aujourd'hui 19:00 »: they must move even while the
+        // polled list stays the same.
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let board = TaskSection.board(tasks, showFinished: showFinished)
+            List {
+                ForEach(board, id: \.section) { group in
+                    Section(group.section.title) {
+                        ForEach(group.tasks) { task in row(task, now: context.date) }
+                    }
                 }
             }
-        }
-        .overlay {
-            if shown.isEmpty {
-                let empty = filter.emptyState(total: tasks.count)
-                ContentUnavailableView {
-                    Label((tasks.isEmpty ? error : nil) ?? empty.title, systemImage: "checklist")
-                } description: {
-                    if let detail = empty.detail { Text(detail) }
+            .overlay {
+                if board.isEmpty {
+                    ContentUnavailableView {
+                        Label((tasks.isEmpty ? error : nil) ?? "Aucune tâche en cours", systemImage: "checklist")
+                    } description: {
+                        if !tasks.isEmpty { Text("\(tasks.count) tâche\(tasks.count > 1 ? "s" : "") au total") }
+                    }
                 }
             }
         }
         .safeAreaInset(edge: .top) {
             HStack {
-                Picker("Afficher", selection: $filter) {
-                    ForEach(TaskFilter.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+                Toggle("Afficher les terminées", isOn: $showFinished).toggleStyle(.checkbox)
                 Spacer()
             }
             .padding([.horizontal, .top], 8)
@@ -59,7 +52,22 @@ struct TasksView: View {
         .task { await pollEvery(.seconds(5)) { await load() } }
     }
 
-    private var shown: [AgentTask] { filter.apply(to: tasks) }
+    private func row(_ task: AgentTask, now: Date) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(task.title).font(.headline).lineLimit(1)
+                Text(TaskSection.statusLine(task, now: now))
+                    .font(.callout)
+                Text([task.engine, task.profile, task.project].compactMap { $0 }.filter { !$0.isEmpty }
+                    .joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            ForEach(TaskAction.available(for: task.status), id: \.self) { action in
+                Button(action.label) { Task { await perform(action, on: task) } }
+            }
+        }
+    }
 
     private func load() async {
         do {

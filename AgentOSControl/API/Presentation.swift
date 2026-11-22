@@ -122,36 +122,139 @@ extension TaskAction {
     }
 }
 
-/// Tasks list filter. "En cours" hides the terminal statuses; a status the app does not know yet stays visible.
-nonisolated enum TaskFilter: String, CaseIterable, Identifiable, Sendable {
-    case inProgress, all
+/// The Tasks screen's sections, in display order (2026-11-22: a flat list of raw statuses read as « figé »:
+/// scheduled tasks sat in `queued` with no next slot shown, and two tasks paused in September came first).
+nonisolated enum TaskSection: String, CaseIterable, Sendable {
+    case active, scheduled, paused, finished
 
-    var id: String { rawValue }
+    struct Group: Sendable {
+        let section: TaskSection
+        let tasks: [AgentTask]
+    }
 
-    var label: String {
+    var title: String {
         switch self {
-        case .inProgress: "En cours"
-        case .all: "Toutes"
+        case .active: "En cours"
+        case .scheduled: "Planifiées"
+        case .paused: "En pause"
+        case .finished: "Terminées"
         }
     }
 
-    /// kernel/tasks.py `TASK_STATUSES`: these four end a task; queued, running, waiting_approval, deferred
-    /// and paused are still in progress.
+    /// kernel/tasks.py `TASK_STATUSES`: these four end a task.
     static let terminalStatuses: Set<String> = ["done", "failed", "killed", "cancelled"]
 
-    func apply(to tasks: [AgentTask]) -> [AgentTask] {
-        switch self {
-        case .all: tasks
-        case .inProgress: tasks.filter { !Self.terminalStatuses.contains($0.status) }
+    /// A status the app does not know yet counts as active: shown, never hidden.
+    static func of(_ task: AgentTask) -> TaskSection {
+        if terminalStatuses.contains(task.status) { return .finished }
+        switch task.status {
+        case "paused", "deferred": return .paused
+        case "queued" where isRecurring(task.schedule): return .scheduled
+        default: return .active
         }
     }
 
-    /// What the list says when the filter leaves nothing; `total` is the unfiltered count.
-    func emptyState(total: Int) -> (title: String, detail: String?) {
-        switch self {
-        case .all: ("Aucune tâche", nil)
-        case .inProgress: ("Aucune tâche en cours", total == 0 ? nil : "\(total) tâche\(total > 1 ? "s" : "") au total")
+    /// Non-empty sections, each sorted: running first; scheduled by next slot; deferred before paused, then the
+    /// most recently changed; finished most recent first.
+    static func board(_ tasks: [AgentTask], showFinished: Bool) -> [Group] {
+        allCases.filter { showFinished || $0 != .finished }.compactMap { section in
+            let members = tasks.filter { of($0) == section }.sorted { section.precedes($0, $1) }
+            return members.isEmpty ? nil : Group(section: section, tasks: members)
         }
+    }
+
+    private func precedes(_ a: AgentTask, _ b: AgentTask) -> Bool {
+        let recent = (a.updated ?? .distantPast) > (b.updated ?? .distantPast)
+        switch self {
+        case .active:
+            let rank = { (t: AgentTask) in ["running", "waiting_approval"].contains(t.status) ? 0 : 1 }
+            return rank(a) != rank(b) ? rank(a) < rank(b) : recent
+        case .scheduled:
+            return (a.nextRun ?? .distantFuture) < (b.nextRun ?? .distantFuture)
+        case .paused:
+            return a.status != b.status ? a.status == "deferred" : recent
+        case .finished:
+            return recent
+        }
+    }
+
+    private static func isRecurring(_ schedule: String?) -> Bool { schedule.map { $0 != "once" } ?? false }
+
+    /// What the task is doing and when, in French; the times in `timeZone`.
+    static func statusLine(_ task: AgentTask, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        let day = { (date: Date?) in date.map { dayMonth($0, timeZone) } }
+        switch task.status {
+        case "running":
+            return "En cours depuis " + elapsed(from: task.updated, to: now)
+        case "waiting_approval":
+            return "Attend une approbation"
+        case "queued" where isRecurring(task.schedule):
+            let next = task.nextRun.map { "prochaine : " + slot($0, now: now, timeZone) }
+            return (["Planifiée", task.schedule.map(scheduleText)] + [next]).compactMap { $0 }.joined(separator: " · ")
+        case "queued":
+            return "En file d'attente"
+        case "deferred":
+            return day(task.nextRun).map { "Reportée au \($0)" } ?? "Reportée"
+        case "paused":
+            let reason = task.pausedReason.map { $0 == "empty_runs" ? "runs vides" : $0 }
+            let head = reason.map { "En pause : \($0)" } ?? "En pause"
+            return day(task.updated).map { "\(head) · depuis le \($0)" } ?? head
+        default:
+            guard let word = finishedWords[task.status] else { return task.status }
+            return day(task.updated).map { "\(word) le \($0)" } ?? word
+        }
+    }
+
+    private static let finishedWords = ["done": "Terminée", "failed": "Échouée", "killed": "Arrêtée",
+                                        "cancelled": "Annulée"]
+    private static let weekdayNames = ["mon": "lundi", "tue": "mardi", "wed": "mercredi", "thu": "jeudi",
+                                       "fri": "vendredi", "sat": "samedi", "sun": "dimanche"]
+
+    /// kernel/tasks.py schedules: `daily@HH:MM`, `weekdays@HH:MM`, `<day>@HH:MM`, `every:<N>h`; else as is.
+    static func scheduleText(_ schedule: String) -> String {
+        let parts = schedule.split(separator: "@", maxSplits: 1).map(String.init)
+        if parts.count == 2 {
+            switch parts[0] {
+            case "daily": return "tous les jours à \(parts[1])"
+            case "weekdays": return "en semaine à \(parts[1])"
+            default: if let day = weekdayNames[parts[0]] { return "le \(day) à \(parts[1])" }
+            }
+        }
+        if schedule.hasPrefix("every:"), schedule.hasSuffix("h"), let hours = Int(schedule.dropFirst(6).dropLast()) {
+            return hours == 1 ? "toutes les heures" : "toutes les \(hours) h"
+        }
+        return schedule
+    }
+
+    private static func elapsed(from start: Date?, to now: Date) -> String {
+        guard let start else { return "un moment" }
+        let minutes = max(0, Int(now.timeIntervalSince(start)) / 60)
+        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h " + String(format: "%02d", minutes % 60)
+    }
+
+    /// « aujourd'hui 19:00 », « demain 08:00 », « mer. 15:15 » within a week, else « 1 déc. 08:00 ».
+    private static func slot(_ date: Date, now: Date, _ timeZone: TimeZone) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                           to: calendar.startOfDay(for: date)).day ?? 0
+        let time = format("HH:mm", date, timeZone)
+        switch days {
+        case 0: return "aujourd'hui \(time)"
+        case 1: return "demain \(time)"
+        case 2..<7: return "\(format("EEE", date, timeZone)) \(time)"
+        default: return "\(dayMonth(date, timeZone)) \(time)"
+        }
+    }
+
+    private static func dayMonth(_ date: Date, _ timeZone: TimeZone) -> String { format("d MMM", date, timeZone) }
+
+    private static func format(_ pattern: String, _ date: Date, _ timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
     }
 }
 

@@ -194,53 +194,106 @@ private func run(source: String?) -> RunSummary {
     }
 }
 
-/// The Tasks filter "En cours / Toutes". Statuses are kernel/tasks.py TASK_STATUSES.
-@Suite struct TaskFilterTests {
-    private func tasks(_ statuses: [String]) throws -> [AgentTask] {
-        let rows = statuses.enumerated().map {
-            #"{"task_id":"t_\#($0.offset)","title":"T\#($0.offset)","engine":"claude","profile":"ask","status":"\#($0.element)"}"#
-        }
+/// The Tasks screen (2026-11-22: JT found it « figé »). Fixture: the ten live tasks of GET /api/tasks that day,
+/// read at 15:33 UTC; the times show in Paris.
+@Suite struct TaskBoardTests {
+    private static let now = Date(timeIntervalSince1970: 1_795_361_580)  // 2026-11-22T15:33:00Z
+    private static let paris = TimeZone(identifier: "Europe/Paris")!
+
+    private static func task(_ id: String, _ title: String, _ status: String, _ schedule: String,
+                             next: String? = nil, updated: String, reason: String? = nil,
+                             engine: String = "job", profile: String = "explore") -> String {
+        let quoted = { (value: String?) in value.map { "\"\($0)\"" } ?? "null" }
+        return #"{"task_id":"\#(id)","title":"\#(title)","status":"\#(status)","schedule":"\#(schedule)","#
+            + #""next_run_at":\#(quoted(next)),"updated_at":"\#(updated)","paused_reason":\#(quoted(reason)),"#
+            + #""engine":"\#(engine)","profile":"\#(profile)"}"#
+    }
+
+    private static let live = [
+        task("t_1ae401757e", "e2e7", "paused", "every:1h", updated: "2026-09-19T19:49:46+00:00",
+             reason: "empty_runs", engine: "claude"),
+        task("n_9413d08362ec", "Déployer widgets", "paused", "once", updated: "2026-09-21T10:08:49+00:00",
+             reason: "à revoir par JT", engine: "hermes", profile: "ask"),
+        task("t_066a9b2509", "Courrier", "queued", "daily@08:30", next: "2026-11-23T07:30:00+00:00",
+             updated: "2026-11-22T13:15:21+00:00"),
+        task("n_31c175ac9d91", "Veille archi", "deferred", "every:168h", next: "2026-12-01T00:00:00+00:00",
+             updated: "2026-11-09T11:28:10+00:00", engine: "claude"),
+        task("t_1d692b5ab8", "Recap 08:00", "queued", "daily@08:00", next: "2026-11-23T07:00:00+00:00",
+             updated: "2026-11-22T13:02:53+00:00"),
+        task("t_492668410c", "Recap 19:00", "queued", "daily@19:00", next: "2026-11-22T18:00:00+00:00",
+             updated: "2026-11-21T18:07:07+00:00"),
+        task("t_3ed5f13821", "Séance", "queued", "weekdays@11:15", next: "2026-11-23T10:15:00+00:00",
+             updated: "2026-11-20T13:00:02+00:00"),
+        task("t_77158bd490", "Approfondissement", "queued", "weekdays@15:15", next: "2026-11-23T14:15:00+00:00",
+             updated: "2026-11-20T14:20:06+00:00"),
+        task("t_e9521ebe46", "Lab du mercredi", "queued", "wed@15:15", next: "2026-11-25T14:15:00+00:00",
+             updated: "2026-11-19T11:02:00+00:00"),
+        task("t_7b8ca51010", "Coursera", "running", "once", updated: "2026-11-22T15:17:09+00:00"),
+    ]
+
+    private static func decode(_ rows: [String]) throws -> [AgentTask] {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return try decoder.decode(TaskPage.self, from: Data(#"{"tasks":[\#(rows.joined(separator: ","))]}"#.utf8)).tasks
     }
 
-    /// The live list of 2026-09-29: 42 tasks, 28 done, 7 killed, 5 cancelled, 2 paused.
-    @Test func inProgressKeepsOnlyTheTwoPausedOfTheLiveList() throws {
-        let live = try tasks(Array(repeating: "done", count: 28) + Array(repeating: "killed", count: 7)
-            + Array(repeating: "cancelled", count: 5) + ["paused", "paused"])
-        #expect(live.count == 42)
-        #expect(TaskFilter.inProgress.apply(to: live).map(\.status) == ["paused", "paused"])
-        #expect(TaskFilter.all.apply(to: live).count == 42)
+    private func line(_ id: String) throws -> String {
+        let task = try #require(try Self.decode(Self.live).first { $0.taskId == id })
+        return TaskSection.statusLine(task, now: Self.now, timeZone: Self.paris)
+    }
+
+    @Test func nextRunIsDecoded() throws {
+        let tasks = try Self.decode(Self.live)
+        #expect(tasks.first { $0.taskId == "t_492668410c" }?.nextRunAt == "2026-11-22T18:00:00+00:00")
+        #expect(tasks.first { $0.taskId == "t_7b8ca51010" }?.nextRunAt == nil)
+    }
+
+    @Test func liveTasksFallIntoThreeSortedSections() throws {
+        let board = TaskSection.board(try Self.decode(Self.live), showFinished: false)
+        #expect(board.map(\.section) == [.active, .scheduled, .paused])
+        #expect(board.map { $0.tasks.map(\.title) } == [
+            ["Coursera"],
+            ["Recap 19:00", "Recap 08:00", "Courrier", "Séance", "Approfondissement", "Lab du mercredi"],
+            ["Veille archi", "Déployer widgets", "e2e7"],
+        ])
+        #expect(TaskSection.allCases.map(\.title) == ["En cours", "Planifiées", "En pause", "Terminées"])
+    }
+
+    @Test func statusLinesSayWhenInFrench() throws {
+        #expect(try line("t_7b8ca51010") == "En cours depuis 15 min")
+        #expect(try line("t_492668410c") == "Planifiée · tous les jours à 19:00 · prochaine : aujourd'hui 19:00")
+        #expect(try line("t_1d692b5ab8") == "Planifiée · tous les jours à 08:00 · prochaine : demain 08:00")
+        #expect(try line("t_e9521ebe46") == "Planifiée · le mercredi à 15:15 · prochaine : mer. 15:15")
+        #expect(try line("n_31c175ac9d91") == "Reportée au 1 déc.")
+        #expect(try line("t_1ae401757e") == "En pause : runs vides · depuis le 19 sept.")
+        #expect(try line("n_9413d08362ec") == "En pause : à revoir par JT · depuis le 21 sept.")
     }
 
     @Test(arguments: [
-        ("queued", true), ("running", true), ("waiting_approval", true), ("deferred", true), ("paused", true),
-        ("done", false), ("failed", false), ("killed", false), ("cancelled", false),
-        // A status the app does not know yet is shown, never hidden.
-        ("some_future_status", true),
+        ("daily@08:30", "tous les jours à 08:30"), ("weekdays@11:15", "en semaine à 11:15"),
+        ("wed@15:15", "le mercredi à 15:15"), ("sun@09:00", "le dimanche à 09:00"),
+        ("every:1h", "toutes les heures"), ("every:168h", "toutes les 168 h"), ("cron:*/5", "cron:*/5"),
     ])
-    func onlyTerminalStatusesLeaveTheInProgressList(status: String, shown: Bool) throws {
-        let kept = TaskFilter.inProgress.apply(to: try tasks([status]))
-        #expect(kept.count == (shown ? 1 : 0))
+    func schedulesReadInFrench(schedule: String, text: String) {
+        #expect(TaskSection.scheduleText(schedule) == text)
     }
 
-    @Test func filteringKeepsTheHostOrder() throws {
-        let list = try tasks(["paused", "done", "queued", "killed", "running"])
-        #expect(TaskFilter.inProgress.apply(to: list).map(\.taskId) == ["t_0", "t_2", "t_4"])
-    }
-
-    @Test func emptyStateNamesTheFilterAndCountsEverything() {
-        #expect(TaskFilter.inProgress.emptyState(total: 40).title == "Aucune tâche en cours")
-        #expect(TaskFilter.inProgress.emptyState(total: 40).detail == "40 tâches au total")
-        #expect(TaskFilter.inProgress.emptyState(total: 1).detail == "1 tâche au total")
-        #expect(TaskFilter.inProgress.emptyState(total: 0).detail == nil)
-        #expect(TaskFilter.all.emptyState(total: 0).title == "Aucune tâche")
-    }
-
-    @Test func labelsAreTheTwoChoices() {
-        #expect(TaskFilter.allCases.map(\.label) == ["En cours", "Toutes"])
-        #expect(TaskFilter.allCases.first == .inProgress)
+    @Test func runningTimeAndOddStatuses() throws {
+        let rows = [
+            Self.task("a", "A", "running", "once", updated: "2026-11-22T14:00:00+00:00"),
+            Self.task("b", "B", "waiting_approval", "once", updated: "2026-11-22T15:30:00+00:00"),
+            Self.task("c", "C", "queued", "once", updated: "2026-11-22T15:30:00+00:00"),
+            Self.task("d", "D", "some_future_status", "once", updated: "2026-11-22T15:30:00+00:00"),
+            Self.task("e", "E", "done", "once", updated: "2026-11-20T10:00:00+00:00"),
+        ]
+        let tasks = try Self.decode(rows)
+        let lines = tasks.map { TaskSection.statusLine($0, now: Self.now, timeZone: Self.paris) }
+        #expect(lines == ["En cours depuis 1 h 33", "Attend une approbation", "En file d'attente",
+                          "some_future_status", "Terminée le 20 nov."])
+        // A status the app does not know yet is shown with the live ones, never hidden.
+        #expect(TaskSection.of(tasks[3]) == .active)
+        #expect(TaskSection.board(tasks, showFinished: false).flatMap(\.tasks).count == 4)
+        #expect(TaskSection.board(tasks, showFinished: true).last?.section == .finished)
     }
 }
 

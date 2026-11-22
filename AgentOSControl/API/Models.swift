@@ -137,9 +137,13 @@ nonisolated struct AgentTask: Decodable, Sendable, Hashable, Identifiable {
     let source: String?
     let createdAt: String?
     let updatedAt: String?
+    /// The next slot of a scheduled task (`next_run_at`); nil for a one-off.
+    let nextRunAt: String?
 
     var id: String { taskId }
     var created: Date? { createdAt.flatMap(parseTimestamp) }
+    var updated: Date? { updatedAt.flatMap(parseTimestamp) }
+    var nextRun: Date? { nextRunAt.flatMap(parseTimestamp) }
 }
 
 /// A task's budget override. The CLI stores whatever JSON it was given, so a non-integer value
