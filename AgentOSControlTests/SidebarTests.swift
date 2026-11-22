@@ -4,21 +4,51 @@ import Testing
 @testable import AgentOSControl
 
 @Suite struct SidebarTests {
-    @Test func sectionsInTheOrderOfSpec16() {
-        #expect(SidebarItem.allCases.map(\.title) == ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Traces", "Tâches", "Direct", "Diffs", "Commits", "Modifs", "Apprendre", "Conversation", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"])
-        #expect(Set(SidebarItem.allCases.map(\.symbol)).count == SidebarItem.allCases.count)
-    }
-
-    /// Three headers, every section under exactly one of them, in the order of the brief.
-    @Test func sectionsAreGroupedUnderThreeHeaders() {
+    /// 12 entries instead of 21 (2026-11-22): Aperçu, Commandes and Code hold their former sections as tabs;
+    /// Conversation leaves the sidebar (Passover does its job) but keeps its page.
+    @Test func hubsInTheOrderOfTheSidebar() {
         #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
-            ["Aperçu", "Système", "Commandes", "Briefs", "Résultats", "Approbations", "Runs", "Traces", "Tâches"],
-            ["Direct", "Diffs", "Commits", "Modifs"],
-            ["Apprendre", "Conversation", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
+            ["Aperçu", "Commandes", "Tâches", "Traces"],
+            ["Direct", "Code"],
+            ["Apprendre", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
         ])
-        #expect(SidebarGroup.allCases.flatMap(\.items).count == SidebarItem.allCases.count)
+        #expect(SidebarGroup.allCases.flatMap(\.items).count == SidebarHub.allCases.count)
+        #expect(Set(SidebarHub.allCases.map(\.symbol)).count == SidebarHub.allCases.count)
+    }
+
+    @Test func mergedHubsShowTheirSectionsAsTabs() {
+        #expect(SidebarHub.overview.pages == [.overview, .system, .briefs])
+        #expect(SidebarHub.commands.pages == [.commands, .approvals, .runs, .results])
+        #expect(SidebarHub.code.pages == [.diffs, .commits, .modifs])
+        #expect(SidebarHub.code.pages.map(\.tabTitle) == ["En cours", "Commits", "Fil en direct"])
+        #expect(SidebarHub.tasks.pages == [.tasks] && SidebarHub.tasks.title == "Tâches")
+        // The pages keep their own titles and symbols: deep links, web ids and empty states use them.
         #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")
+    }
+
+    @Test func everySectionButConversationIsInExactlyOneHub() {
+        for item in SidebarItem.allCases where item != .conversation {
+            #expect(SidebarHub.allCases.filter { $0.pages.contains(item) }.count == 1, "\(item)")
+            #expect(item.hub?.pages.contains(item) == true)
+        }
+        #expect(SidebarItem.conversation.hub == nil)
+        // A section without a hub (a stored or linked « conversation ») opens Aperçu instead.
+        #expect(MainView.visible(.conversation) == .overview && MainView.visible(.runs) == .runs)
+    }
+
+    /// A click on a hub reopens the tab it last showed; the memory survives as one SceneStorage string.
+    @Test func hubsRememberTheirLastTab() {
+        let fresh = HubPages("")
+        #expect(fresh.page(for: .commands) == .commands && fresh.page(for: .code) == .diffs)
+        let later = fresh.remembering(.runs).remembering(.modifs)
+        #expect(later.page(for: .commands) == .runs && later.page(for: .code) == .modifs)
+        #expect(fresh.page(for: .commands) == .commands)  // a new value, the old one unchanged
+        #expect(HubPages(later.raw) == later)
+        // Stale or forged entries are dropped: a page from another hub, an unknown name, no hub at all.
+        #expect(HubPages("commands=wiki;bogus=runs;code=commits;x").page(for: .commands) == .commands)
+        #expect(HubPages("commands=wiki;bogus=runs;code=commits;x").page(for: .code) == .commits)
+        #expect(fresh.remembering(.conversation) == fresh)
     }
 
     /// The rows must be tagged with the SidebarItem itself (`id: \.self`), or the `SidebarItem?`
@@ -41,13 +71,13 @@ import Testing
         }
 
         var table: NSTableView?
-        // Row 0 is the « Pilotage » header, so Aperçu is row 1; each header is a row of its own.
+        // Row 0 is the « Pilotage » header, so the Aperçu hub is row 1; each header is a row of its own.
         let overviewRow = 1
         for _ in 0..<50 where table?.selectedRow != overviewRow {
             try? await Task.sleep(for: .milliseconds(100))
             table = firstTable(in: window.contentView)
         }
-        #expect(table?.numberOfRows == SidebarItem.allCases.count + SidebarGroup.allCases.count)
+        #expect(table?.numberOfRows == SidebarHub.allCases.count + SidebarGroup.allCases.count)
         #expect(table?.selectedRow == overviewRow)
     }
 

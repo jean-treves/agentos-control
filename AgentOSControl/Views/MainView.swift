@@ -7,28 +7,48 @@ struct MainView: View {
     /// nil (tests, previews): the native sections only.
     @Environment(WebShell.self) private var shell: WebShell?
     @SceneStorage("section") private var section: SidebarItem = .overview
+    /// The tab each hub last showed (`HubPages.raw`).
+    @SceneStorage("hubPages") private var hubPages = ""
 
     var body: some View {
         NavigationSplitView {
-            // id: \.self, not the Identifiable id: the rows must be tagged with the SidebarItem itself, or
-            // a click stores a String tag the SidebarItem? binding cannot take and nothing gets selected.
+            // id: \.self: the rows must be tagged with the SidebarHub itself, or a click stores a tag the
+            // SidebarHub? binding cannot take and nothing gets selected.
             List(selection: selection) {
                 ForEach(SidebarGroup.allCases, id: \.self) { group in
                     Section(group.title) {
-                        ForEach(group.items, id: \.self) { item in
-                            Label(item.title, systemImage: item.symbol)
-                                .badge(item == .approvals ? model.openApprovals.count : 0)
+                        ForEach(group.items, id: \.self) { hub in
+                            Label(hub.title, systemImage: hub.symbol)
+                                .badge(hub == .commands ? model.openApprovals.count : 0)
                         }
                     }
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
-            detail(section).navigationTitle(section.title)
+            detail(section)
+                .navigationTitle(section.hub?.title ?? section.title)
+                .toolbar {
+                    if let hub = section.hub, hub.pages.count > 1 {
+                        ToolbarItem(placement: .principal) {
+                            Picker("Onglet", selection: $section) {
+                                ForEach(hub.pages, id: \.self) { Text($0.tabTitle).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                        }
+                    }
+                }
         }
         .frame(minWidth: 900, minHeight: 560)
-        .onChange(of: model.requestedSection, initial: true) { _, item in
-            guard let item else { return }
+        .onChange(of: section, initial: true) { _, page in
+            // A stored « conversation » (before 2026-11-22) has no hub: Aperçu instead.
+            if Self.visible(page) != page { section = Self.visible(page); return }
+            hubPages = HubPages(hubPages).remembering(page).raw
+        }
+        .onChange(of: model.requestedSection, initial: true) { _, requested in
+            guard let requested else { return }
+            let item = Self.visible(requested)
             // agentos://section/journal/graphes: the web view opens on that page of the section.
             if let route = model.requestedRoute { shell?.pendingRoute = route }
             let unchanged = section == item
@@ -59,8 +79,14 @@ struct MainView: View {
         revealed != nil && !windows.contains { $0.attachedSheet != nil }
     }
 
-    private var selection: Binding<SidebarItem?> {
-        Binding(get: { section }, set: { if let item = $0 { section = item } })
+    /// The section itself, or Aperçu for one the sidebar no longer shows (Conversation).
+    static func visible(_ item: SidebarItem) -> SidebarItem { item.hub == nil ? .overview : item }
+
+    /// The highlighted hub is the current section's; a click on another opens the tab it last showed.
+    private var selection: Binding<SidebarHub?> {
+        Binding(get: { section.hub }, set: { hub in
+            if let hub, hub != section.hub { section = HubPages(hubPages).page(for: hub) }
+        })
     }
 
     /// Web sections share one branch, so switching between two of them only updates the web view.
@@ -112,11 +138,79 @@ enum SidebarGroup: CaseIterable {
         }
     }
 
-    /// In `SidebarItem.allCases` order.
-    var items: [SidebarItem] { SidebarItem.allCases.filter { $0.group == self } }
+    /// In `SidebarHub.allCases` order.
+    var items: [SidebarHub] { SidebarHub.allCases.filter { $0.group == self } }
 }
 
-/// Sidebar sections, in display order (grouped under `SidebarGroup`).
+/// One sidebar entry: a section, or several shown as tabs (2026-11-22: 21 entries were too many).
+enum SidebarHub: String, CaseIterable, Hashable {
+    case overview, commands, tasks, traces
+    case direct, code
+    case learn, memory, journal, veille, storage, jobs, wiki
+
+    /// Its sections, in tab order; the first is the one a fresh hub opens on.
+    var pages: [SidebarItem] {
+        switch self {
+        case .overview: [.overview, .system, .briefs]
+        case .commands: [.commands, .approvals, .runs, .results]
+        case .code: [.diffs, .commits, .modifs]
+        case .tasks: [.tasks]
+        case .traces: [.traces]
+        case .direct: [.direct]
+        case .learn: [.learn]
+        case .memory: [.memory]
+        case .journal: [.journal]
+        case .veille: [.veille]
+        case .storage: [.storage]
+        case .jobs: [.jobs]
+        case .wiki: [.wiki]
+        }
+    }
+
+    var group: SidebarGroup {
+        switch self {
+        case .overview, .commands, .tasks, .traces: .pilotage
+        case .direct, .code: .code
+        case .learn, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
+        }
+    }
+
+    var title: String { self == .code ? "Code" : pages[0].title }
+
+    var symbol: String { self == .code ? "chevron.left.forwardslash.chevron.right" : pages[0].symbol }
+}
+
+/// The tab each hub last showed, kept in SceneStorage as `hub=page;…`. Values: `remembering` returns a copy.
+struct HubPages: Equatable {
+    private let pages: [SidebarHub: SidebarItem]
+
+    /// Entries that do not name a hub and one of its own pages are dropped.
+    init(_ raw: String) {
+        var pages: [SidebarHub: SidebarItem] = [:]
+        for entry in raw.split(separator: ";") {
+            let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let hub = SidebarHub(rawValue: parts[0]),
+                  let page = SidebarItem(rawValue: parts[1]), page.hub == hub else { continue }
+            pages[hub] = page
+        }
+        self.pages = pages
+    }
+
+    private init(pages: [SidebarHub: SidebarItem]) { self.pages = pages }
+
+    var raw: String {
+        pages.map { "\($0.key.rawValue)=\($0.value.rawValue)" }.sorted().joined(separator: ";")
+    }
+
+    func page(for hub: SidebarHub) -> SidebarItem { pages[hub] ?? hub.pages[0] }
+
+    func remembering(_ page: SidebarItem) -> HubPages {
+        guard let hub = page.hub else { return self }
+        return HubPages(pages: pages.merging([hub: page]) { _, new in new })
+    }
+}
+
+/// The app's sections (pages), each shown by one `SidebarHub`; `rawValue` is the deep-link and storage name.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview, system, commands, briefs, results, approvals, runs, traces, tasks
     case direct, diffs, commits, modifs
@@ -124,11 +218,15 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    var group: SidebarGroup {
+    /// The sidebar entry that shows it; nil for Conversation, which left the sidebar on 2026-11-22.
+    var hub: SidebarHub? { SidebarHub.allCases.first { $0.pages.contains(self) } }
+
+    /// Its label as a tab of a hub, where the section title alone would mislead.
+    var tabTitle: String {
         switch self {
-        case .overview, .system, .commands, .briefs, .results, .approvals, .runs, .traces, .tasks: .pilotage
-        case .direct, .diffs, .commits, .modifs: .code
-        case .learn, .conversation, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
+        case .diffs: "En cours"
+        case .modifs: "Fil en direct"
+        default: title
         }
     }
 
