@@ -43,11 +43,36 @@ enum DeepLink {
         guard url.scheme?.lowercased() == "agentos", url.host() == "section", url.port == nil, url.user() == nil,
               url.query() == nil, url.fragment() == nil else { return nil }
         let parts = url.path().split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count >= 2, parts[0].isEmpty, let item = WebSection.item(for: parts[1]) else { return nil }
+        guard parts.count >= 2, parts[0].isEmpty else { return nil }
+
+        // Try direct web section id or rawValue first; then try slugged sidebar/tab names
+        var item = WebSection.item(for: parts[1])
+        if item == nil {
+            item = resolveSlug(parts[1])
+        }
+        guard let item else { return nil }
+
         let pages = parts.dropFirst(2)
         guard !pages.isEmpty else { return Target(item: item, route: nil) }
         guard pages.count <= maxPageDepth, let id = WebSection.ids[item], pages.allSatisfy(isPage) else { return nil }
         return Target(item: item, route: ([id] + pages).joined(separator: "/"))
+    }
+
+    /// Resolve a slugged sidebar hub name or tab title to a SidebarItem.
+    /// Slugged means lowercase, accents folded, spaces → dashes.
+    /// E.g. "apercu" → .overview, "en-cours" → .diffs, "veille-emploi" → .jobs
+    private static func resolveSlug(_ slug: String) -> SidebarItem? {
+        let mapping: [String: SidebarItem] = [
+            // Hubs (the first page of each hub acts as the representative)
+            "apercu": .overview, "commandes": .commands, "taches": .tasks, "traces": .traces,
+            "direct": .direct, "code": .diffs,  // code hub's first page is diffs
+            // Tab titles
+            "briefs": .briefs, "approbations": .approvals, "runs": .runs, "resultats": .results,
+            "en-cours": .diffs, "fil-en-direct": .modifs, "commits": .commits,
+            "apprendre": .learn, "memoire": .memory, "journal": .journal, "veille": .veille,
+            "stockage": .storage, "veille-emploi": .jobs, "wiki": .wiki,
+        ]
+        return mapping[slug.lowercased()]
     }
 
     static func section(from url: URL) -> SidebarItem? { target(from: url)?.item }

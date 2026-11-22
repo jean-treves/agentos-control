@@ -101,8 +101,7 @@ struct MainView: View {
     /// The SwiftUI screens: always for the native sections, and the fallback when the web UI is out of reach.
     @ViewBuilder private func native(_ item: SidebarItem) -> some View {
         switch item {
-        case .overview: OverviewView()
-        case .system: SystemView()
+        case .overview, .system: OverviewView()
         case .learn, .journal, .veille, .traces:
             // Web only: no SwiftUI screen behind them.
             ContentUnavailableView("\(item.title) indisponible", systemImage: item.symbol,
@@ -151,7 +150,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
     /// Its sections, in tab order; the first is the one a fresh hub opens on.
     var pages: [SidebarItem] {
         switch self {
-        case .overview: [.overview, .system, .briefs]
+        case .overview: [.overview, .briefs]
         case .commands: [.commands, .approvals, .runs, .results]
         case .code: [.diffs, .commits, .modifs]
         case .tasks: [.tasks]

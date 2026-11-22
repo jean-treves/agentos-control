@@ -168,6 +168,28 @@ import Testing
         #expect(link("http://section/apprendre") == nil)
     }
 
+    @Test func deepLinkAcceptsSluggedSidebarNames() {
+        let link = { (text: String) in DeepLink.section(from: URL(string: text)!) }
+        // Hub names (slugged sidebar titles; resolve to their first page)
+        #expect(link("agentos://section/apercu") == .overview)
+        #expect(link("agentos://section/commandes") == .commands)
+        #expect(link("agentos://section/taches") == .tasks)
+        #expect(link("agentos://section/traces") == .traces)
+        #expect(link("agentos://section/direct") == .direct)
+        #expect(link("agentos://section/code") == .diffs)  // Code hub's first page
+        // Tab names (slugged)
+        #expect(link("agentos://section/briefs") == .briefs)
+        #expect(link("agentos://section/en-cours") == .diffs)
+        #expect(link("agentos://section/fil-en-direct") == .modifs)
+        #expect(link("agentos://section/approbations") == .approvals)
+        #expect(link("agentos://section/runs") == .runs)
+        #expect(link("agentos://section/resultats") == .results)
+        #expect(link("agentos://section/veille-emploi") == .jobs)
+        // rawValue ids still work
+        #expect(link("agentos://section/overview") == .overview)
+        #expect(link("agentos://section/diffs") == .diffs)
+    }
+
     @Test func deepLinkCarriesAPageOfAWebSection() {
         let target = { (text: String) in DeepLink.target(from: URL(string: text)!) }
         #expect(target("agentos://section/journal/graphes") == DeepLink.Target(item: .journal, route: "journal/graphes"))

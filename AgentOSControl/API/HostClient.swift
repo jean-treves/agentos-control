@@ -196,6 +196,14 @@ actor HostClient {
         try await get(Activity.self, "/api/activity")
     }
 
+    func modelsUsage(hours: Int = 24) async throws(HostError) -> ModelsUsage {
+        try await get(ModelsUsage.self, "/api/models/usage", query: ["hours": "\(hours)"])
+    }
+
+    func lastRunSummary() async throws(HostError) -> LastRunSummary {
+        try await get(LastRunSummary.self, "/api/runs/last-summary")
+    }
+
     func commands() async throws(HostError) -> [CommandSpec] {
         try await get(CommandsEnvelope.self, "/api/commands").commands
     }

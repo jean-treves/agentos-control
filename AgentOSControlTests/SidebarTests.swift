@@ -18,7 +18,7 @@ import Testing
     }
 
     @Test func mergedHubsShowTheirSectionsAsTabs() {
-        #expect(SidebarHub.overview.pages == [.overview, .system, .briefs])
+        #expect(SidebarHub.overview.pages == [.overview, .briefs])
         #expect(SidebarHub.commands.pages == [.commands, .approvals, .runs, .results])
         #expect(SidebarHub.code.pages == [.diffs, .commits, .modifs])
         #expect(SidebarHub.code.pages.map(\.tabTitle) == ["En cours", "Commits", "Fil en direct"])
@@ -27,14 +27,15 @@ import Testing
         #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")
     }
 
-    @Test func everySectionButConversationIsInExactlyOneHub() {
-        for item in SidebarItem.allCases where item != .conversation {
+    @Test func everySectionButConversationAndSystemIsInExactlyOneHub() {
+        for item in SidebarItem.allCases where item != .conversation && item != .system {
             #expect(SidebarHub.allCases.filter { $0.pages.contains(item) }.count == 1, "\(item)")
             #expect(item.hub?.pages.contains(item) == true)
         }
         #expect(SidebarItem.conversation.hub == nil)
-        // A section without a hub (a stored or linked « conversation ») opens Aperçu instead.
-        #expect(MainView.visible(.conversation) == .overview && MainView.visible(.runs) == .runs)
+        #expect(SidebarItem.system.hub == nil)
+        // A section without a hub (conversation or system, stored or linked) opens Aperçu instead.
+        #expect(MainView.visible(.conversation) == .overview && MainView.visible(.system) == .overview && MainView.visible(.runs) == .runs)
     }
 
     /// A click on a hub reopens the tab it last showed; the memory survives as one SceneStorage string.
