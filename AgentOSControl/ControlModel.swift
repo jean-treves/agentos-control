@@ -16,8 +16,9 @@ final class ControlModel {
     private(set) var breaker: BreakerStatus?
     private(set) var activeRuns: [RunSummary] = []
     private(set) var briefs: [BriefSummary] = []
-    /// Tracks unseen briefs; persisted to AppStorage("briefsSeen").
-    @ObservationIgnored private(set) var briefsInbox = BriefsInbox(seenRaw: UserDefaults.standard.string(forKey: "briefsSeen") ?? "")
+    /// Which pending briefs JT has seen (`briefsSeen` default): observed, so the red badge clears as soon as
+    /// Briefs is opened, not at the next poll.
+    private(set) var briefsInbox = BriefsInbox(seenRaw: UserDefaults.standard.string(forKey: "briefsSeen") ?? "")
     /// nil until the notifier answers (or forever without one).
     private(set) var notificationsAuthorized: Bool?
     /// The approval JT asked to see by clicking its notification; the window shows that card, then clears it.
@@ -143,8 +144,6 @@ final class ControlModel {
     func refreshBriefs() async {
         do {
             briefs = try await client.briefs()
-            // Persist the unseen set to AppStorage
-            UserDefaults.standard.set(briefsInbox.seenRaw, forKey: "briefsSeen")
         } catch {
             logger.notice("briefs refresh failed: \(String(describing: error), privacy: .public)")
         }

@@ -18,8 +18,14 @@ struct MainView: View {
                 ForEach(SidebarGroup.allCases, id: \.self) { group in
                     Section(group.title) {
                         ForEach(group.items, id: \.self) { hub in
-                            Label(hub.title, systemImage: hub.symbol)
-                                .badge(hub == .commands ? model.openApprovals.count : 0)
+                            HStack {
+                                Label(hub.title, systemImage: hub.symbol)
+                                    .badge(hub == .commands ? model.openApprovals.count : 0)
+                                if hub == .overview, model.unseenBriefsCount > 0 {
+                                    Spacer()
+                                    NewBriefsBadge(count: model.unseenBriefsCount)
+                                }
+                            }
                         }
                     }
                 }
@@ -37,6 +43,16 @@ struct MainView: View {
                             .pickerStyle(.segmented)
                             .labelsHidden()
                         }
+                        // A segmented picker cannot colour one segment: the count sits right after it.
+                        if hub == .overview, model.unseenBriefsCount > 0 {
+                            ToolbarItem(placement: .principal) {
+                                Button { section = .briefs } label: {
+                                    NewBriefsBadge(count: model.unseenBriefsCount)
+                                }
+                                .buttonStyle(.plain)
+                                .help("Ouvrir Briefs")
+                            }
+                        }
                     }
                 }
         }
@@ -45,6 +61,11 @@ struct MainView: View {
             // A stored « conversation » (before 2026-11-22) has no hub: Aperçu instead.
             if Self.visible(page) != page { section = Self.visible(page); return }
             hubPages = HubPages(hubPages).remembering(page).raw
+            if page == .briefs { model.markBriefsSeen() }
+        }
+        // A brief that arrives while Briefs is on screen is seen at once.
+        .onChange(of: model.briefs) { _, _ in
+            if section == .briefs { model.markBriefsSeen() }
         }
         .onChange(of: model.requestedSection, initial: true) { _, requested in
             guard let requested else { return }
@@ -288,5 +309,21 @@ func pollEvery(_ interval: Duration, _ work: () async -> Void) async {
     while !Task.isCancelled {
         await work()
         try? await Task.sleep(for: interval)
+    }
+}
+
+/// The red count of new briefs, drawn like a Dock badge (the sidebar's `.badge` is grey).
+struct NewBriefsBadge: View {
+    let count: Int
+
+    var body: some View {
+        Text("\(count)")
+            .font(.caption2.bold())
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color(nsColor: .systemRed)))
+            .accessibilityLabel(count == 1 ? "1 brief nouveau" : "\(count) briefs nouveaux")
     }
 }

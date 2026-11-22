@@ -56,9 +56,17 @@ struct OverviewView: View {
                         }
 
                         // Two cards side by side: Models usage & Last run
-                        AdaptiveGrid(minWidth: 340, spacing: 12) {
-                            ModelsUsageCard()
-                            LastRunCard()
+                        // Side by side when both fit at 340 pt, stacked otherwise; heights stay intrinsic
+                        // (a fixed height clipped a ten-line run summary).
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ModelsUsageCard().frame(minWidth: 340, maxWidth: .infinity, alignment: .topLeading)
+                                LastRunCard().frame(minWidth: 340, maxWidth: .infinity, alignment: .topLeading)
+                            }
+                            VStack(alignment: .leading, spacing: 12) {
+                                ModelsUsageCard()
+                                LastRunCard()
+                            }
                         }
 
                         // Collapsed details: CPU/GPU/RAM bars + facts
@@ -104,28 +112,6 @@ struct OverviewView: View {
             Label(value, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(ok ? .green : .orange)
         }
-    }
-}
-
-/// Two-column grid that wraps to one column when space is tight.
-private struct AdaptiveGrid<Content: View>: View {
-    let minWidth: CGFloat
-    let spacing: CGFloat
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        GeometryReader { proxy in
-            if proxy.size.width >= minWidth * 2 + spacing {
-                HStack(alignment: .top, spacing: spacing) {
-                    content().frame(maxWidth: .infinity)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: spacing) {
-                    content()
-                }
-            }
-        }
-        .frame(height: 200)
     }
 }
 
