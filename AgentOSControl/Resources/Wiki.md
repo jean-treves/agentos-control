@@ -62,6 +62,9 @@ Les modifications de code que les agents font au fil de l'eau, en une seule colo
 ## Tâches
 Le travail confié aux agents. « En cours » par défaut ; « Toutes » montre aussi l'historique (terminées, tuées, annulées, échouées).
 
+## Agents
+Qui fait quoi pour qui, en trois colonnes : les mandats (brief, tâche), les runs d'agents (Claude, Hermès, les jobs d'AgentOS) et leurs derniers outils et approbations, relus toutes les 5 s depuis le journal (24 runs au plus, 4 actions par run). Une flèche « relecture » relie la revue Claude au run Hermès qu'elle relit. Un clic sur un agent ouvre son transcript, déjà masqué, en lecture seule : cette vue ne lance, n'arrête et n'approuve rien.
+
 ## Mémoire
 Une recherche, deux sources : le vault et les documents, et les sessions ai-memory.
 Clic sur une note : Obsidian. Clic sur une session : sa page. Filtre par source, tri par pertinence ou par date.

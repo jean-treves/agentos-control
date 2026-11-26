@@ -7,6 +7,8 @@ enum WebSection {
         .direct: "direct", .diffs: "diffs", .commits: "commits", .modifs: "modifs", .storage: "stockage",
         .jobs: "emploi", .learn: "apprendre", .memory: "memoire", .journal: "journal", .veille: "veille",
         .traces: "traces",
+        // Codex's read-only graph (mandate → agent → tools); a click opens the redacted transcript.
+        .agents: "agents",
     ]
 
     static func item(for id: String) -> SidebarItem? {
@@ -64,7 +66,7 @@ enum DeepLink {
     private static func resolveSlug(_ slug: String) -> SidebarItem? {
         let mapping: [String: SidebarItem] = [
             // Hubs (the first page of each hub acts as the representative)
-            "apercu": .overview, "commandes": .commands, "taches": .tasks, "traces": .traces,
+            "apercu": .overview, "commandes": .commands, "taches": .tasks, "agents": .agents, "traces": .traces,
             "direct": .direct, "code": .diffs,  // code hub's first page is diffs
             // Tab titles
             "briefs": .briefs, "approbations": .approvals, "runs": .runs, "resultats": .results,

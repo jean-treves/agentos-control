@@ -4,12 +4,12 @@ import Testing
 @testable import AgentOSControl
 
 @Suite struct SidebarTests {
-    /// 13 entries instead of 21 (2026-11-22): Aperçu, Commandes and Code hold their former sections as tabs;
+    /// 13 entries instead of 21 (2026-11-22), 14 with Agents (2026-11-26): Aperçu, Commandes and Code hold their former sections as tabs;
     /// Conversation leaves the sidebar (Passover does its job) but keeps its page.
     @Test func hubsInTheOrderOfTheSidebar() {
         #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
-            ["Aperçu", "Commandes", "Tâches", "Traces"],
+            ["Aperçu", "Commandes", "Tâches", "Agents", "Traces"],
             ["Direct", "Code"],
             ["Apprendre", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
         ])
@@ -23,6 +23,7 @@ import Testing
         #expect(SidebarHub.code.pages == [.diffs, .commits, .modifs])
         #expect(SidebarHub.code.pages.map(\.tabTitle) == ["En cours", "Commits", "Fil en direct"])
         #expect(SidebarHub.tasks.pages == [.tasks] && SidebarHub.tasks.title == "Tâches")
+        #expect(SidebarHub.agents.pages == [.agents] && SidebarHub.agents.title == "Agents")
         // The pages keep their own titles and symbols: deep links, web ids and empty states use them.
         #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")
     }

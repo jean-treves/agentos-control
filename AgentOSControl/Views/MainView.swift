@@ -123,7 +123,7 @@ struct MainView: View {
     @ViewBuilder private func native(_ item: SidebarItem) -> some View {
         switch item {
         case .overview, .system: OverviewView()
-        case .learn, .journal, .veille, .traces:
+        case .learn, .journal, .veille, .traces, .agents:
             // Web only: no SwiftUI screen behind them.
             ContentUnavailableView("\(item.title) indisponible", systemImage: item.symbol,
                                    description: Text("Le host ne sert pas l'interface web (/ui/)."))
@@ -164,7 +164,7 @@ enum SidebarGroup: CaseIterable {
 
 /// One sidebar entry: a section, or several shown as tabs (2026-11-22: 21 entries were too many).
 enum SidebarHub: String, CaseIterable, Hashable {
-    case overview, commands, tasks, traces
+    case overview, commands, tasks, agents, traces
     case direct, code
     case learn, memory, journal, veille, storage, jobs, wiki
 
@@ -175,6 +175,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
         case .commands: [.commands, .approvals, .runs, .results]
         case .code: [.diffs, .commits, .modifs]
         case .tasks: [.tasks]
+        case .agents: [.agents]
         case .traces: [.traces]
         case .direct: [.direct]
         case .learn: [.learn]
@@ -189,7 +190,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
 
     var group: SidebarGroup {
         switch self {
-        case .overview, .commands, .tasks, .traces: .pilotage
+        case .overview, .commands, .tasks, .agents, .traces: .pilotage
         case .direct, .code: .code
         case .learn, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
         }
@@ -232,7 +233,7 @@ struct HubPages: Equatable {
 
 /// The app's sections (pages), each shown by one `SidebarHub`; `rawValue` is the deep-link and storage name.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
-    case overview, system, commands, briefs, results, approvals, runs, traces, tasks
+    case overview, system, commands, briefs, results, approvals, runs, traces, tasks, agents
     case direct, diffs, commits, modifs
     case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
@@ -267,6 +268,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .commits: "Commits"
         case .modifs: "Modifs"
         case .tasks: "Tâches"
+        case .agents: "Agents"
         case .memory: "Mémoire"
         case .journal: "Journal"
         case .veille: "Veille"
@@ -293,6 +295,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .commits: "arrow.triangle.branch"
         case .modifs: "pencil.line"
         case .tasks: "checklist"
+        case .agents: "flowchart"
         case .memory: "brain"
         case .journal: "newspaper"
         case .veille: "binoculars"
