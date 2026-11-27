@@ -77,6 +77,12 @@ final class WebShell: NSObject {
         webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
     }
 
+    /// Rafraîchir: the page reloads from the host and comes back on the section its hash names.
+    func reload() {
+        guard hasLoaded else { return }
+        webView.reloadFromOrigin()
+    }
+
     fileprivate func receive(_ message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
         let origin = message.frameInfo.securityOrigin

@@ -9,6 +9,8 @@ struct MainView: View {
     @SceneStorage("section") private var section: SidebarItem = .overview
     /// The tab each hub last showed (`HubPages.raw`).
     @SceneStorage("hubPages") private var hubPages = ""
+    /// Bumped by Rafraîchir: a native screen rebuilt from scratch runs its `.task` again.
+    @State private var reloads = 0
 
     var body: some View {
         NavigationSplitView {
@@ -52,6 +54,13 @@ struct MainView: View {
                                 .buttonStyle(.plain)
                                 .help("Ouvrir Briefs")
                             }
+                        }
+                    }
+                    if section.hub?.group == .savoir {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button(action: refresh) { Label("Rafraîchir", systemImage: "arrow.clockwise") }
+                                .keyboardShortcut("r")
+                                .help("Rafraîchir (⌘R)")
                         }
                     }
                 }
@@ -115,8 +124,16 @@ struct MainView: View {
         if let shell, shell.showsWeb(item), let id = WebSection.ids[item] {
             WebSectionView(shell: shell, section: id)
         } else {
-            native(item)
+            native(item).id(reloads)
         }
+    }
+
+    /// The web page reloads from the host; a native screen is rebuilt, and the host probed again (a web-only
+    /// section waiting for the host shows its page once it answers).
+    private func refresh() {
+        if let shell, shell.showsWeb(section) { shell.reload(); return }
+        reloads += 1
+        Task { await shell?.probe() }
     }
 
     /// The SwiftUI screens: always for the native sections, and the fallback when the web UI is out of reach.
