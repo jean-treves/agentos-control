@@ -14,12 +14,20 @@ struct TasksView: View {
 
     var body: some View {
         let board = TaskSection.board(tasks, showFinished: showFinished)
-        List {
-            ForEach(board, id: \.section) { group in
-                Section(group.section.title) {
-                    ForEach(group.tasks) { task in row(task) }
+        // Not a List: macOS's table kept stale row heights after a poll refresh and cut every row
+        // to its title, buttons clipped (JT's screenshot, 2026-12-01). A stack sizes each row itself.
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(board, id: \.section) { group in
+                    Text(group.section.title).font(.subheadline.bold()).foregroundStyle(.secondary)
+                        .padding(.top, 12).padding(.bottom, 4)
+                    ForEach(group.tasks) { task in
+                        row(task).padding(.vertical, 6)
+                        Divider()
+                    }
                 }
             }
+            .padding(.horizontal, 16)
         }
         .overlay {
             if board.isEmpty {
@@ -63,6 +71,7 @@ struct TasksView: View {
             Spacer()
             ForEach(TaskAction.available(for: task.status), id: \.self) { action in
                 Button(action.label) { Task { await perform(action, on: task) } }
+                    .fixedSize()
             }
         }
     }
