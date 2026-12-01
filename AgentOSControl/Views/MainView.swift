@@ -33,6 +33,7 @@ struct MainView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+            .safeAreaInset(edge: .bottom) { RestartServerButton() }
         } detail: {
             detail(section)
                 .navigationTitle(section.hub?.title ?? section.title)
@@ -345,5 +346,51 @@ struct NewBriefsBadge: View {
             .padding(.vertical, 1)
             .background(Capsule().fill(Color(nsColor: .systemRed)))
             .accessibilityLabel(count == 1 ? "1 brief nouveau" : "\(count) briefs nouveaux")
+    }
+}
+
+/// Bottom of the sidebar (JT, 2026-12-01): restarts the AgentOS server (`launchctl kickstart -k`), after a
+/// confirmation that names the runs the restart would kill.
+struct RestartServerButton: View {
+    @Environment(ControlModel.self) private var model
+    @State private var warning: String?
+    @State private var asking = false
+    @State private var busy = false
+    @State private var outcome: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                Task { await prepare() }
+            } label: {
+                Label(busy ? "Redémarrage…" : "Redémarrer AgentOS", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(.borderless)
+            .disabled(busy)
+            .help("Relance le serveur AgentOS (launchctl kickstart -k gui/501/com.jean.agentos-server)")
+            if let outcome { Text(verbatim: outcome).font(.caption).foregroundStyle(.secondary) }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .confirmationDialog("Redémarrer le serveur AgentOS ?", isPresented: $asking) {
+            Button("Redémarrer", role: .destructive) { Task { await restart() } }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text(verbatim: warning ?? "")
+        }
+    }
+
+    private func prepare() async {
+        let tasks = try? await model.client.tasks()
+        warning = ServerRestart.warning(live: tasks.map(ServerRestart.live))
+        outcome = nil
+        asking = true
+    }
+
+    private func restart() async {
+        busy = true
+        let error = await Task.detached { ServerRestart.run() }.value
+        busy = false
+        outcome = error ?? "Serveur relancé à \(Date().formatted(date: .omitted, time: .shortened))"
     }
 }
