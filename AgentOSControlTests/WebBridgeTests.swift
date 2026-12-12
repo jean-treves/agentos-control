@@ -36,6 +36,10 @@ import Testing
         ("POST", "/api/labs/open", .labsOpen, false),
         ("POST", "/api/labs/grade", .labsGrade, false),
         ("POST", "/api/labs/solution", .labsSolution, false),
+        ("POST", "/api/jobsearch/tracker", .trackOffer, false),
+        ("POST", "/api/jobsearch/tracker/status", .trackStatus, false),
+        ("PUT", "/api/jobsearch/contacts", .saveContactNote, false),
+        ("POST", "/api/jobsearch/tailor", .tailorCV, true),
     ])
     func acceptsEachKnownAction(method: String, path: String, action: BridgeAction, touchID: Bool) {
         let request = BridgePolicy.authorize(method: method, path: path)
@@ -56,6 +60,8 @@ import Testing
         ("POST", "/api/repo-picks"), ("PUT", "/api/repo-picks/feedback"),
         ("POST", "/api/storage/clean"), ("POST", "/api/storage/clean/a/b"), ("POST", "/api/storage/clean/%2e%2e"),
         ("POST", "/api/storage/trash?path=/etc"), ("GET", "/api/storage/trash"), ("POST", "/api/labs/grade/x"),
+        ("POST", "/api/jobsearch/tracker/x"), ("GET", "/api/jobsearch/tracker"),
+        ("PUT", "/api/jobsearch/contacts/Roche"), ("POST", "/api/jobsearch/tailor?url=x"),
     ])
     func rejectsAnythingElse(method: String, path: String) {
         #expect(BridgePolicy.authorize(method: method, path: path) == nil)

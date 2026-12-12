@@ -135,6 +135,7 @@ enum BridgeAction: String, CaseIterable {
     case learningAnswer, repoPickFeedback, learningTutor
     case storageClean, storageTrash
     case labsOpen, labsGrade, labsSolution
+    case trackOffer, trackStatus, saveContactNote, tailorCV
 
     var reason: String? {
         switch self {
@@ -151,8 +152,10 @@ enum BridgeAction: String, CaseIterable {
         case .runJobRadar: "lancer job-radar"
         case .storageClean: "nettoyer un élément du stockage"
         case .storageTrash: "mettre des enregistrements d'écran à la corbeille"
+        case .tailorCV: "adapter le CV (runs Hermès)"
         case .deny, .createTask, .taskAction, .saveBrief, .openConversation, .sendMessage,
-             .learningAnswer, .repoPickFeedback, .learningTutor, .labsOpen, .labsGrade, .labsSolution: nil
+             .learningAnswer, .repoPickFeedback, .learningTutor, .labsOpen, .labsGrade, .labsSolution,
+             .trackOffer, .trackStatus, .saveContactNote: nil
         }
     }
 
@@ -203,6 +206,10 @@ enum BridgePolicy {
         ("POST", "/api/labs/open", .labsOpen),
         ("POST", "/api/labs/grade", .labsGrade),
         ("POST", "/api/labs/solution", .labsSolution),
+        ("POST", "/api/jobsearch/tracker", .trackOffer),
+        ("POST", "/api/jobsearch/tracker/status", .trackStatus),
+        ("PUT", "/api/jobsearch/contacts", .saveContactNote),
+        ("POST", "/api/jobsearch/tailor", .tailorCV),
     ]
 
     /// Main frame of the configured host only: a sub-frame or another origin never reaches the token.
