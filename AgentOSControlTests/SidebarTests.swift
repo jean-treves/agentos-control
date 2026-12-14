@@ -9,7 +9,7 @@ import Testing
     @Test func hubsInTheOrderOfTheSidebar() {
         #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
-            ["Aperçu", "Commandes", "Tâches", "Agents", "Traces"],
+            ["Aperçu", "Commandes", "Tâches", "Agents", "PostgreSQL", "Traces"],
             ["Direct", "Code"],
             ["Apprendre", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
         ])
@@ -24,6 +24,7 @@ import Testing
         #expect(SidebarHub.code.pages.map(\.tabTitle) == ["En cours", "Commits", "Fil en direct"])
         #expect(SidebarHub.tasks.pages == [.tasks] && SidebarHub.tasks.title == "Tâches")
         #expect(SidebarHub.agents.pages == [.agents] && SidebarHub.agents.title == "Agents")
+        #expect(SidebarHub.postgres.pages == [.postgres] && SidebarHub.postgres.title == "PostgreSQL")
         // The pages keep their own titles and symbols: deep links, web ids and empty states use them.
         #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")
     }

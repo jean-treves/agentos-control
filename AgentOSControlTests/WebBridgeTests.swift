@@ -181,6 +181,7 @@ import Testing
         #expect(link("agentos://section/commandes") == .commands)
         #expect(link("agentos://section/taches") == .tasks)
         #expect(link("agentos://section/traces") == .traces)
+        #expect(link("agentos://section/postgresql") == .postgres)
         #expect(link("agentos://section/agents") == .agents)
         #expect(link("agentos://section/direct") == .direct)
         #expect(link("agentos://section/code") == .diffs)  // Code hub's first page
@@ -221,7 +222,7 @@ import Testing
         #expect(WebSection.url(for: "apercu", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/apercu")
         #expect(Set(WebSection.ids.values) == ["apercu", "systeme", "commandes", "resultats", "runs", "direct",
                                                "diffs", "commits", "modifs", "stockage", "emploi", "apprendre",
-                                               "memoire", "journal", "veille", "traces", "agents"])
+                                               "memoire", "journal", "veille", "traces", "agents", "postgres"])
         #expect(WebSection.url(for: "agents", host: host)?.absoluteString == "http://127.0.0.1:3107/ui/?embed=1#/agents")
         #expect(WebSection.item(for: "emploi") == .jobs && WebSection.item(for: "briefs") == .briefs)
         #expect(WebSection.item(for: "nope") == nil)

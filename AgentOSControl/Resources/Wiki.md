@@ -44,6 +44,9 @@ Sans réponse avant le délai : refus. Chaque nouvelle demande envoie une notifi
 ## Runs
 Chaque exécution d'un agent : source, statut, durée, journal. Un run appartient à une tâche.
 
+## PostgreSQL
+Le PostgreSQL 18 local avec TimescaleDB (Homebrew, base `quant`, localhost:5432) : une seule base pour les cours ajustés des 13 tickers de la watchlist, que tous les projets quant lisent en SQL au lieu de retélécharger leurs CSV. La table `prices` est une hypertable (découpée par tranches de temps) et `prices_weekly` un agrégat continu. La section montre l'état du serveur, la couverture par ticker, le repo `quant/timescale-lab` qui la remplit (`load_prices.py`, idempotent) et un tuto pas à pas. Serveur éteint : la section dit comment le relancer (`brew services start postgresql@18`).
+
 ## Traces
 Phoenix (127.0.0.1:6006) dans la page : une trace par run fini, rebâtie depuis le journal (outils, arbitre, approbations et leur attente, vérification, note Haiku). Une vue, jamais une source : la commande « Phoenix : exporter les traces » envoie les runs pas encore exportés. Phoenix éteint : la section dit comment le relancer.
 

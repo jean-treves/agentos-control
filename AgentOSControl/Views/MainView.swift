@@ -141,7 +141,7 @@ struct MainView: View {
     @ViewBuilder private func native(_ item: SidebarItem) -> some View {
         switch item {
         case .overview, .system: OverviewView()
-        case .learn, .journal, .veille, .traces, .agents:
+        case .learn, .journal, .veille, .traces, .agents, .postgres:
             // Web only: no SwiftUI screen behind them.
             ContentUnavailableView("\(item.title) indisponible", systemImage: item.symbol,
                                    description: Text("Le host ne sert pas l'interface web (/ui/)."))
@@ -182,7 +182,7 @@ enum SidebarGroup: CaseIterable {
 
 /// One sidebar entry: a section, or several shown as tabs (2026-11-22: 21 entries were too many).
 enum SidebarHub: String, CaseIterable, Hashable {
-    case overview, commands, tasks, agents, traces
+    case overview, commands, tasks, agents, postgres, traces
     case direct, code
     case learn, memory, journal, veille, storage, jobs, wiki
 
@@ -194,6 +194,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
         case .code: [.diffs, .commits, .modifs]
         case .tasks: [.tasks]
         case .agents: [.agents]
+        case .postgres: [.postgres]
         case .traces: [.traces]
         case .direct: [.direct]
         case .learn: [.learn]
@@ -208,7 +209,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
 
     var group: SidebarGroup {
         switch self {
-        case .overview, .commands, .tasks, .agents, .traces: .pilotage
+        case .overview, .commands, .tasks, .agents, .postgres, .traces: .pilotage
         case .direct, .code: .code
         case .learn, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
         }
@@ -251,7 +252,7 @@ struct HubPages: Equatable {
 
 /// The app's sections (pages), each shown by one `SidebarHub`; `rawValue` is the deep-link and storage name.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
-    case overview, system, commands, briefs, results, approvals, runs, traces, tasks, agents
+    case overview, system, commands, briefs, results, approvals, runs, postgres, traces, tasks, agents
     case direct, diffs, commits, modifs
     case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
@@ -280,6 +281,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .results: "Résultats"
         case .approvals: "Approbations"
         case .runs: "Runs"
+        case .postgres: "PostgreSQL"
         case .traces: "Traces"
         case .direct: "Direct"
         case .diffs: "Diffs"
@@ -307,6 +309,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .results: "doc.text.magnifyingglass"
         case .approvals: "hand.raised"
         case .runs: "list.bullet.rectangle"
+        case .postgres: "cylinder.split.1x2"
         case .traces: "point.3.connected.trianglepath.dotted"
         case .direct: "waveform.path.ecg"
         case .diffs: "plusminus"
