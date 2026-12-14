@@ -18,7 +18,14 @@ die() { echo "build_app: $*" >&2; exit 1; }
 
 # Never move or overwrite a bundle whose code is running.
 if pgrep -f "$OLD_APP/Contents/MacOS/" >/dev/null; then die "AgentOS Control tourne : menu › Quitter d'abord"; fi
-if pgrep -f "$DEST/Contents/MacOS/" >/dev/null; then die "AgentOS tourne : menu › Quitter d'abord"; fi
+# A running AgentOS is quit for the install and reopened at the end: a restart, not a refusal.
+REOPEN=0
+if pgrep -f "$DEST/Contents/MacOS/" >/dev/null; then
+  osascript -e 'quit app "AgentOS"'
+  for _ in $(seq 20); do pgrep -f "$DEST/Contents/MacOS/" >/dev/null || break; sleep 0.5; done
+  pgrep -f "$DEST/Contents/MacOS/" >/dev/null && die "AgentOS ne s'est pas fermée"
+  REOPEN=1
+fi
 
 [[ -f AgentOSControl/Assets.xcassets/AppIcon.appiconset/Contents.json ]] || swift Scripts/make_icon.swift
 xcodegen generate --quiet
@@ -63,3 +70,5 @@ if [[ -d "$OLD_APP" ]]; then
 else
   echo "AgentOS Control absente de $APPS_DIR : rien à archiver"
 fi
+
+if [ "$REOPEN" = 1 ]; then open "$DEST" && echo "AgentOS relancée"; fi
