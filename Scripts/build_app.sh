@@ -38,8 +38,11 @@ if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
   signing=(DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development"
            -allowProvisioningUpdates)
 fi
+# -skipPackagePluginValidation: SwiftTerm (Terminal tab) ships a build-info plugin that xcodebuild
+# would otherwise want approved by hand in Xcode.
 if ! xcodebuild -project AgentOSControl.xcodeproj -scheme AgentOSControl -configuration Release \
-  -derivedDataPath build ${signing[@]+"${signing[@]}"} build -quiet >build/build_app.log 2>&1; then
+  -derivedDataPath build ${signing[@]+"${signing[@]}"} \
+  -skipPackagePluginValidation build -quiet >build/build_app.log 2>&1; then
   grep -E 'error:|BUILD FAILED' build/build_app.log >&2 || tail -n 40 build/build_app.log >&2
   die "build Release en échec (journal complet : build/build_app.log)"
 fi

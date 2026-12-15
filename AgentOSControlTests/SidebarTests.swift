@@ -7,10 +7,11 @@ import Testing
     /// 13 entries instead of 21 (2026-11-22), 14 with Agents (2026-11-26): Aperçu, Commandes and Code hold their former sections as tabs;
     /// Conversation leaves the sidebar (Passover does its job) but keeps its page.
     @Test func hubsInTheOrderOfTheSidebar() {
-        #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Code", "Savoir"])
+        // 2026-12-15: Code becomes Agents; Terminal runs Hermès beside what the runs change.
+        #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Agents", "Savoir"])
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
-            ["Aperçu", "Commandes", "Tâches", "Agents", "PostgreSQL", "Traces"],
-            ["Direct", "Code"],
+            ["Aperçu", "Commandes", "Tâches", "PostgreSQL", "Traces"],
+            ["Terminal", "Runs", "Commits"],
             ["Apprendre", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
         ])
         #expect(SidebarGroup.allCases.flatMap(\.items).count == SidebarHub.allCases.count)
@@ -19,11 +20,12 @@ import Testing
 
     @Test func mergedHubsShowTheirSectionsAsTabs() {
         #expect(SidebarHub.overview.pages == [.overview, .briefs])
-        #expect(SidebarHub.commands.pages == [.commands, .approvals, .runs, .results])
-        #expect(SidebarHub.code.pages == [.diffs, .commits, .modifs])
-        #expect(SidebarHub.code.pages.map(\.tabTitle) == ["En cours", "Commits", "Fil en direct"])
+        #expect(SidebarHub.commands.pages == [.commands, .approvals, .results])
+        #expect(SidebarHub.terminal.pages == [.terminal, .diffs, .modifs])
+        #expect(SidebarHub.terminal.pages.map(\.tabTitle) == ["Hermès", "En cours", "Fil en direct"])
+        #expect(SidebarHub.runs.pages == [.runs, .agents, .direct] && SidebarHub.runs.title == "Runs")
+        #expect(SidebarHub.commits.pages == [.commits])
         #expect(SidebarHub.tasks.pages == [.tasks] && SidebarHub.tasks.title == "Tâches")
-        #expect(SidebarHub.agents.pages == [.agents] && SidebarHub.agents.title == "Agents")
         #expect(SidebarHub.postgres.pages == [.postgres] && SidebarHub.postgres.title == "PostgreSQL")
         // The pages keep their own titles and symbols: deep links, web ids and empty states use them.
         #expect(SidebarItem.system.symbol == "cpu" && SidebarItem.results.symbol == "doc.text.magnifyingglass")
@@ -43,14 +45,16 @@ import Testing
     /// A click on a hub reopens the tab it last showed; the memory survives as one SceneStorage string.
     @Test func hubsRememberTheirLastTab() {
         let fresh = HubPages("")
-        #expect(fresh.page(for: .commands) == .commands && fresh.page(for: .code) == .diffs)
-        let later = fresh.remembering(.runs).remembering(.modifs)
-        #expect(later.page(for: .commands) == .runs && later.page(for: .code) == .modifs)
+        #expect(fresh.page(for: .commands) == .commands && fresh.page(for: .terminal) == .terminal)
+        let later = fresh.remembering(.approvals).remembering(.modifs)
+        #expect(later.page(for: .commands) == .approvals && later.page(for: .terminal) == .modifs)
         #expect(fresh.page(for: .commands) == .commands)  // a new value, the old one unchanged
         #expect(HubPages(later.raw) == later)
         // Stale or forged entries are dropped: a page from another hub, an unknown name, no hub at all.
         #expect(HubPages("commands=wiki;bogus=runs;code=commits;x").page(for: .commands) == .commands)
-        #expect(HubPages("commands=wiki;bogus=runs;code=commits;x").page(for: .code) == .commits)
+        // `code` was a hub until 2026-12-15: its stored tab is forgotten, Terminal opens on Hermès.
+        #expect(HubPages("code=commits;terminal=diffs").page(for: .terminal) == .diffs)
+        #expect(HubPages("code=commits").page(for: .commits) == .commits)
         #expect(fresh.remembering(.conversation) == fresh)
     }
 

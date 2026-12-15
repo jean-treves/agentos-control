@@ -18,6 +18,12 @@ settings:
     CODE_SIGN_STYLE: Manual
     DEVELOPMENT_TEAM: ""
 
+# The Terminal tab's emulator (2026-12-15): a VT100/xterm view and a local pty, no network.
+packages:
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.11.2  # 1.12+ compiles Metal shaders: needs the Metal Toolchain download
+
 targets:
   AgentOSControl:
     type: application
@@ -48,6 +54,7 @@ targets:
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
     dependencies:
+      - package: SwiftTerm
       - target: AgentOSWidgets
         embed: true
         codeSign: true

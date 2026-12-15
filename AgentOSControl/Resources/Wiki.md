@@ -50,6 +50,9 @@ Le PostgreSQL 18 local avec TimescaleDB (Homebrew, base `quant`, localhost:5432)
 ## Traces
 Phoenix (127.0.0.1:6006) dans la page : une trace par run fini, rebâtie depuis le journal (outils, arbitre, approbations et leur attente, vérification, note Haiku). Une vue, jamais une source : la commande « Phoenix : exporter les traces » envoie les runs pas encore exportés. Phoenix éteint : la section dit comment le relancer.
 
+## Terminal
+Une session Hermès interactive dans un vrai terminal (onglet Hermès), lancée dans ton dossier personnel avec ~/.local/bin/hermes, à côté de ce que les runs changent (onglets En cours et Fil en direct). La session reste ouverte quand tu changes d'onglet ou de section ; « Nouvelle session » l'arrête, après confirmation, et en ouvre une neuve. Quand Hermès s'arrête, une barre en bas donne son code de sortie et « Relancer Hermès ». Rien ne passe par le réseau : le terminal tourne dans l'app.
+
 ## Direct
 Le journal d'AgentOS en direct, comme agentos tail dans tmux : deux colonnes, Claude et Hermès, une ligne par événement (heure, run, type, résumé), relues toutes les 3 s tant que la section est ouverte, en rouge pour les refus, les erreurs, le budget et le disjoncteur, en vert pour le début et la fin d'un run, et un clic sur une ligne copie l'identifiant du run.
 

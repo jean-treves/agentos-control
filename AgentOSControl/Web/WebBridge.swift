@@ -69,7 +69,8 @@ enum DeepLink {
         let mapping: [String: SidebarItem] = [
             // Hubs (the first page of each hub acts as the representative)
             "apercu": .overview, "commandes": .commands, "taches": .tasks, "agents": .agents, "postgresql": .postgres, "traces": .traces,
-            "direct": .direct, "code": .diffs,  // code hub's first page is diffs
+            "direct": .direct, "code": .diffs,  // the Code hub until 2026-12-15: old links open En cours
+            "terminal": .terminal, "hermes": .terminal,
             // Tab titles
             "briefs": .briefs, "approbations": .approvals, "runs": .runs, "resultats": .results,
             "en-cours": .diffs, "fil-en-direct": .modifs, "commits": .commits,

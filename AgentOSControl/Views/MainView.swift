@@ -146,6 +146,7 @@ struct MainView: View {
             ContentUnavailableView("\(item.title) indisponible", systemImage: item.symbol,
                                    description: Text("Le host ne sert pas l'interface web (/ui/)."))
         case .conversation: ConversationView()
+        case .terminal: HermesTerminalView()
         case .commands: CommandsView()
         case .briefs: BriefsSectionView()
         case .results: ResultsView()
@@ -166,12 +167,12 @@ struct MainView: View {
 
 /// The sidebar's headers, in display order.
 enum SidebarGroup: CaseIterable {
-    case pilotage, code, savoir
+    case pilotage, agents, savoir
 
     var title: String {
         switch self {
         case .pilotage: "Pilotage"
-        case .code: "Code"
+        case .agents: "Agents"
         case .savoir: "Savoir"
         }
     }
@@ -181,22 +182,24 @@ enum SidebarGroup: CaseIterable {
 }
 
 /// One sidebar entry: a section, or several shown as tabs (2026-11-22: 21 entries were too many).
+/// 2026-12-15: the Agents group holds what agents do — Terminal (Hermès beside what runs change), Runs
+/// (with the topology and the live run), Commits; Commandes keeps what JT decides.
 enum SidebarHub: String, CaseIterable, Hashable {
-    case overview, commands, tasks, agents, postgres, traces
-    case direct, code
+    case overview, commands, tasks, postgres, traces
+    case terminal, runs, commits
     case learn, memory, journal, veille, storage, jobs, wiki
 
     /// Its sections, in tab order; the first is the one a fresh hub opens on.
     var pages: [SidebarItem] {
         switch self {
         case .overview: [.overview, .briefs]
-        case .commands: [.commands, .approvals, .runs, .results]
-        case .code: [.diffs, .commits, .modifs]
+        case .commands: [.commands, .approvals, .results]
+        case .terminal: [.terminal, .diffs, .modifs]
+        case .runs: [.runs, .agents, .direct]
+        case .commits: [.commits]
         case .tasks: [.tasks]
-        case .agents: [.agents]
         case .postgres: [.postgres]
         case .traces: [.traces]
-        case .direct: [.direct]
         case .learn: [.learn]
         case .memory: [.memory]
         case .journal: [.journal]
@@ -209,15 +212,15 @@ enum SidebarHub: String, CaseIterable, Hashable {
 
     var group: SidebarGroup {
         switch self {
-        case .overview, .commands, .tasks, .agents, .postgres, .traces: .pilotage
-        case .direct, .code: .code
+        case .overview, .commands, .tasks, .postgres, .traces: .pilotage
+        case .terminal, .runs, .commits: .agents
         case .learn, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
         }
     }
 
-    var title: String { self == .code ? "Code" : pages[0].title }
+    var title: String { pages[0].title }
 
-    var symbol: String { self == .code ? "chevron.left.forwardslash.chevron.right" : pages[0].symbol }
+    var symbol: String { pages[0].symbol }
 }
 
 /// The tab each hub last showed, kept in SceneStorage as `hub=page;…`. Values: `remembering` returns a copy.
@@ -253,7 +256,7 @@ struct HubPages: Equatable {
 /// The app's sections (pages), each shown by one `SidebarHub`; `rawValue` is the deep-link and storage name.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview, system, commands, briefs, results, approvals, runs, postgres, traces, tasks, agents
-    case direct, diffs, commits, modifs
+    case terminal, direct, diffs, commits, modifs
     case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
     var id: String { rawValue }
@@ -264,6 +267,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     /// Its label as a tab of a hub, where the section title alone would mislead.
     var tabTitle: String {
         switch self {
+        case .terminal: "Hermès"
         case .diffs: "En cours"
         case .modifs: "Fil en direct"
         default: title
@@ -283,6 +287,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .runs: "Runs"
         case .postgres: "PostgreSQL"
         case .traces: "Traces"
+        case .terminal: "Terminal"
         case .direct: "Direct"
         case .diffs: "Diffs"
         case .commits: "Commits"
@@ -311,6 +316,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .runs: "list.bullet.rectangle"
         case .postgres: "cylinder.split.1x2"
         case .traces: "point.3.connected.trianglepath.dotted"
+        case .terminal: "terminal"
         case .direct: "waveform.path.ecg"
         case .diffs: "plusminus"
         case .commits: "arrow.triangle.branch"
