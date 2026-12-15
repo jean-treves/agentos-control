@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigation AgentOS Control</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #eb6c36;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+    .sub { color: var(--color-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 900px; display: block; }
+    .colophon {
+      margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid rgba(45,49,66,0.10);
+      font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-muted); letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Structure · AgentOS Control · 2026-11-22</p>
+    <h1>Barre latérale : de 21 entrées à 13</h1>
+    <p class="sub">Trois menus fusionnés, chacun avec des onglets. Conversation est retirée, et Tâches est réaffichée.</p>
+
+    <svg viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="navigation-title navigation-desc">
+      <title id="navigation-title">Barre latérale d'AgentOS Control, nouvelle structure</title>
+      <desc id="navigation-desc">Les trois groupes Pilotage, Code et Savoir et leurs 13 entrées : Aperçu, Commandes et Code regroupent d'anciennes sections en onglets, et Conversation est retirée.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- ── Zones ───────────────────────────────────────────── -->
+      <rect x="24" y="40" width="336" height="428" rx="8" fill="rgba(45,49,66,0.015)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="36" y="34" width="72" height="12" fill="#f5f5f5"/>
+      <text x="40" y="43" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">PILOTAGE</text>
+
+      <rect x="376" y="40" width="272" height="428" rx="8" fill="rgba(45,49,66,0.015)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="388" y="34" width="44" height="12" fill="#f5f5f5"/>
+      <text x="392" y="43" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">CODE</text>
+
+      <rect x="664" y="40" width="312" height="428" rx="8" fill="rgba(45,49,66,0.015)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="676" y="34" width="56" height="12" fill="#f5f5f5"/>
+      <text x="680" y="43" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SAVOIR</text>
+
+      <!-- ── Pilotage ────────────────────────────────────────── -->
+      <!-- Aperçu (fusion) -->
+      <rect x="40" y="72" width="304" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="56" y="94" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Aperçu</text>
+      <text x="328" y="94" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">3 ONGLETS</text>
+      <rect x="56" y="106" width="52" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="82" y="119" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Aperçu</text>
+      <rect x="114" y="106" width="58" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="143" y="119" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Système</text>
+      <rect x="178" y="106" width="52" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="204" y="119" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Briefs</text>
+
+      <!-- Commandes (fusion) -->
+      <rect x="40" y="148" width="304" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="56" y="170" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Commandes</text>
+      <text x="328" y="170" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">4 ONGLETS · BADGE</text>
+      <rect x="56" y="182" width="64" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="88" y="195" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Commandes</text>
+      <rect x="126" y="182" width="80" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="166" y="195" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Approbations</text>
+      <rect x="212" y="182" width="36" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="230" y="195" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Runs</text>
+      <rect x="254" y="182" width="64" height="20" rx="3" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="286" y="195" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Résultats</text>
+
+      <!-- Tâches -->
+      <rect x="40" y="224" width="304" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="56" y="246" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Tâches</text>
+      <text x="328" y="246" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">PROCHAINE EXÉCUTION</text>
+
+      <!-- Traces -->
+      <rect x="40" y="272" width="304" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="56" y="294" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Traces</text>
+
+      <!-- ── Code ────────────────────────────────────────────── -->
+      <rect x="392" y="72" width="240" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="408" y="94" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Direct</text>
+
+      <!-- Code (fusion, focal) -->
+      <rect x="392" y="120" width="240" height="64" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="408" y="142" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Code</text>
+      <text x="616" y="142" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">3 ONGLETS</text>
+      <rect x="408" y="154" width="56" height="20" rx="3" fill="#ffffff" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="436" y="167" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">En cours</text>
+      <rect x="470" y="154" width="52" height="20" rx="3" fill="#ffffff" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="496" y="167" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Commits</text>
+      <rect x="528" y="154" width="84" height="20" rx="3" fill="#ffffff" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="570" y="167" fill="#2d3142" font-size="9" font-family="'Geist', sans-serif" text-anchor="middle">Fil en direct</text>
+
+      <text x="408" y="216" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif">Un seul sélecteur de dépôt,</text>
+      <text x="408" y="234" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', serif">les dépôts modifiés en tête.</text>
+      <text x="408" y="256" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace">EX-DIFFS · COMMITS · MODIFS</text>
+
+      <!-- ── Savoir ──────────────────────────────────────────── -->
+      <rect x="680" y="72" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="94" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Apprendre</text>
+      <rect x="680" y="120" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="142" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Mémoire</text>
+      <rect x="680" y="168" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="190" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Journal</text>
+      <rect x="680" y="216" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="238" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Veille</text>
+      <rect x="680" y="264" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="286" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Stockage</text>
+      <rect x="680" y="312" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="334" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Veille emploi</text>
+      <rect x="680" y="360" width="280" height="36" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="696" y="382" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Wiki</text>
+
+      <!-- Conversation (retirée) -->
+      <rect x="680" y="408" width="280" height="36" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="696" y="430" fill="#7a8399" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-decoration="line-through">Conversation</text>
+      <text x="944" y="430" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">RETIRÉE · PASSOVER</text>
+
+      <!-- ── Legend ──────────────────────────────────────────── -->
+      <line x1="24" y1="492" x2="976" y2="492" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="24" y="516" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LÉGENDE</text>
+
+      <rect x="104" y="506" width="24" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="136" y="516" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Menu fusionné, onglets en pastilles</text>
+
+      <rect x="320" y="506" width="24" height="14" rx="3" fill="#ffffff" stroke="rgba(45,49,66,0.45)" stroke-width="1"/>
+      <text x="352" y="516" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Entrée simple</text>
+
+      <rect x="456" y="506" width="24" height="14" rx="3" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="488" y="516" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Réorganisé en profondeur</text>
+
+      <rect x="640" y="506" width="24" height="14" rx="3" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="672" y="516" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Retiré de la barre (code conservé)</text>
+
+      <text x="976" y="540" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="end">AVANT : 21 ENTRÉES · APRÈS : 13</text>
+    </svg>
+
+    <p class="colophon">Généré le 2026-11-22 · source : MainView.swift (SidebarItem) · plan « wondrous-riding-tower »</p>
+  </div>
+</body>
+</html>
