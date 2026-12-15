@@ -1,8 +1,8 @@
 import Foundation
 
 /// Where an approval request comes from (spec §17.5, decision H7): engine, executor model, run,
-/// agentic mode, and the arbiter's reason when it escalated to JT. Every string is shown as plain
-/// text: the model and the reason come from the host, never from JT.
+/// agentic mode, and the reason it reached JT. Every string is shown as plain text: the model and the
+/// reason come from the host, never from JT.
 nonisolated enum ApprovalOrigin {
     static let modeLabels = ["manual": "Manuel", "accept_diffs": "Accepter les diffs", "auto": "Auto"]
 
@@ -94,9 +94,6 @@ nonisolated enum ApprovalOrigin {
     /// Why the request reached JT, on a line of its own: sharing the origin line, it was cut after « hors mandat ·
     /// hors… » in the popover and JT refused a false alarm without reading it (2026-11-22, run 3fb545b3).
     static func why(_ approval: Approval) -> String? {
-        if approval.escalatedBy == "arbiter" {
-            return "Remontée par l'arbitre : \(approval.reason ?? "sans raison")"
-        }
         if isOutOfMandate(approval) { return approval.reason.map { "Hors mandat : \($0)" } ?? "Hors mandat" }
         return approval.reason
     }
