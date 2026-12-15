@@ -20,7 +20,8 @@ struct HermesLaunch: Equatable {
     /// The last session's exit code; nil while one runs or before the first.
     private(set) var exitCode: Int32?
     private(set) var isRunning = false
-    @ObservationIgnored private(set) var view: LocalProcessTerminalView?
+    /// Observed: the tab first renders before any session and must redraw once this is set.
+    private(set) var view: LocalProcessTerminalView?
 
     let launch = HermesSession.launch(home: NSHomeDirectory(), environment: ProcessInfo.processInfo.environment)
 
@@ -116,6 +117,9 @@ struct HermesTerminalView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if let code = session.exitCode { ended(code) }
                 }
+        } else {
+            // Before the first session: an empty body never appears, so onAppear would never start one.
+            Color(nsColor: .textBackgroundColor)
         }
     }
 
