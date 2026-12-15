@@ -20,6 +20,8 @@ struct HermesLaunch: Equatable {
     /// The last session's exit code; nil while one runs or before the first.
     private(set) var exitCode: Int32?
     private(set) var isRunning = false
+    /// Between launch and Hermès' first byte (~5 s of imports): the tab says so instead of a blank pane.
+    private(set) var isStarting = false
     /// Observed: the tab first renders before any session and must redraw once this is set.
     private(set) var view: LocalProcessTerminalView?
 
@@ -50,7 +52,8 @@ struct HermesLaunch: Equatable {
     }
 
     private func begin() {
-        let terminal = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+        let terminal = HermesTerminal(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+        terminal.onFirstOutput = { [weak self] in self?.isStarting = false }
         terminal.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         terminal.nativeForegroundColor = .textColor
         terminal.nativeBackgroundColor = .textBackgroundColor
@@ -59,6 +62,7 @@ struct HermesLaunch: Equatable {
         view = terminal
         exitCode = nil
         isRunning = true
+        isStarting = true
         generation += 1
         terminal.startProcess(executable: launch.executable, args: [], environment: launch.environment,
                               execName: "hermes", currentDirectory: launch.directory)
@@ -73,6 +77,7 @@ struct HermesLaunch: Equatable {
             // A session replaced by Nouvelle session ends after its successor started: ignore it.
             guard source === self.view else { return }
             self.isRunning = false
+            self.isStarting = false
             self.exitCode = exitCode ?? -1
         }
     }
@@ -114,6 +119,13 @@ struct HermesTerminalView: View {
         } else if let view = session.view {
             TerminalHost(terminal: view)
                 .id(session.generation)
+                .overlay {
+                    if session.isStarting {
+                        ProgressView("Démarrage d'Hermès…")
+                            .controlSize(.small)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if let code = session.exitCode { ended(code) }
                 }
@@ -150,7 +162,7 @@ private struct TerminalHost: NSViewRepresentable {
             terminal.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
             terminal.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
             terminal.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
-            terminal.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            terminal.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -6),
         ])
         // Typing goes straight to Hermès once the tab shows.
         DispatchQueue.main.async { terminal.window?.makeFirstResponder(terminal) }
@@ -158,4 +170,16 @@ private struct TerminalHost: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+/// Tells the session when Hermès first writes, which ends the « Démarrage » state.
+private final class HermesTerminal: LocalProcessTerminalView {
+    var onFirstOutput: (() -> Void)?
+
+    override func dataReceived(slice: ArraySlice<UInt8>) {
+        super.dataReceived(slice: slice)
+        guard let first = onFirstOutput else { return }
+        onFirstOutput = nil
+        first()
+    }
 }
