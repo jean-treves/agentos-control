@@ -61,6 +61,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// `agentos://section/<id>`: JT clicked the widget, so the section comes to the front; any other link is ignored.
     func application(_ application: NSApplication, open urls: [URL]) {
+        // `agentos://raccourcis` (Raccourcis widget): Hammerspoon's shortcut window, the app stays put.
+        if urls.contains(where: { $0.scheme?.lowercased() == "agentos" && $0.host() == "raccourcis" }) {
+            // Like `open -g`: Hammerspoon's window shows itself; activating Hammerspoon is not needed.
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = false
+            NSWorkspace.shared.open(URL(string: "hammerspoon://raccourcis")!, configuration: configuration) { _, error in
+                if let error { NSLog("agentos://raccourcis: Hammerspoon injoignable: \(error.localizedDescription)") }
+            }
+            NSLog("agentos://raccourcis: fenêtre des raccourcis demandée")
+        }
         guard let target = urls.lazy.compactMap(DeepLink.target(from:)).last else { return }
         if let openSection { openSection(target) } else { pendingSection = target }
     }

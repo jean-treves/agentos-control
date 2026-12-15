@@ -101,4 +101,13 @@ struct WidgetModelsTests {
         #expect(ready.line("main", now: morning, calendar: calendar) == "11:30–12:00 · Notation grand O")
         #expect(ready.line("deep", now: afternoon, calendar: calendar) == "Faite · 3/4")
     }
+
+    @Test func shortcutListPutsLabelledHotkeysBeforeSystemOnes() throws {
+        // Shape of ~/.trinagochi/shortcuts.json served by :8420/api/shortcuts (2026-11-22).
+        let list = try decode(ShortcutList.self, """
+        {"generated":1795350000,"hammerspoon":[{"label":"Cheatsheets","combo":"⌃⌥⌘C"},{"label":"?","combo":"⌥⌘X"}],
+         "system":[{"unsure":false,"combo":"⌘`","label":"Fenêtre suivante de l'app"}]}
+        """)
+        #expect(list.rows.map(\.combo) == ["⌃⌥⌘C", "⌘`"])
+    }
 }

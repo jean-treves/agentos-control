@@ -24,6 +24,11 @@ enum Samples {
                                                caption: "Dépenses d'investissement trimestrielles", imageUrl: nil, edition: "midi"),
                                   image: nil)
 
+    static let shortcuts = ShortcutList(
+        hammerspoon: [.init(combo: "⌥⌘K", label: "Ressources raccourcis"), .init(combo: "⌃⌥⌘C", label: "Cheatsheets"),
+                      .init(combo: "⌥⌘J", label: "Note du jour")],
+        system: [.init(combo: "⌘`", label: "Fenêtre suivante de l'app"), .init(combo: "⌃F2", label: "Focus sur la barre des menus")])
+
     static let learning = LearningToday(date: "2026-11-19", weekday: true,
                                         slots: ["main": ["11:30", "12:00"], "deep": ["15:30", "16:00"]],
                                         main: .init(title: "Critère de Kelly", minutes: 15, answered: nil), deep: nil)

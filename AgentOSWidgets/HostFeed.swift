@@ -12,6 +12,8 @@ enum Load<Value: Sendable>: Sendable {
 enum HostFeed {
     static let base = URL(string: "http://127.0.0.1:3107")!
     static let refresh: TimeInterval = 15 * 60
+    /// Absolute, so it wins over `base`: the list lives on the Trinagochi server, not on the host.
+    static let shortcutsURL = "http://127.0.0.1:8420/api/shortcuts"
     private static let timeout: TimeInterval = 8
     /// Widgets have a small memory budget: charts are shrunk to this many pixels on the long side.
     private static let maxImagePixels = 700

@@ -245,3 +245,46 @@ struct LearningView: View {
         }
     }
 }
+
+// MARK: Raccourcis
+
+struct ShortcutsView: View {
+    let entry: FeedEntry<ShortcutList>
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Header(title: "Raccourcis", symbol: "command")
+            Loaded(load: entry.load) { list in
+                let columns = family == .systemSmall ? 1 : 2
+                let perColumn = family == .systemLarge ? 14 : 5
+                let rows = Array(list.rows.prefix(columns * perColumn))
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(0..<columns, id: \.self) { c in
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(Array(rows.dropFirst(c * perColumn).prefix(perColumn).enumerated()), id: \.offset) { _, row in
+                                ShortcutRow(item: row)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                Spacer(minLength: 0)
+                if list.rows.count > rows.count {
+                    Text("+ \(list.rows.count - rows.count) · tout voir").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .widgetURL(URL(string: "agentos://raccourcis")!)
+    }
+}
+
+private struct ShortcutRow: View {
+    let item: ShortcutList.Item
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(item.combo).font(.caption.monospaced().bold()).lineLimit(1).fixedSize()
+            Text(item.label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+}

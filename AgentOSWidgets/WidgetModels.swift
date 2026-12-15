@@ -114,6 +114,22 @@ struct Announcements: Decodable, Sendable {
     let items: [Item]
 }
 
+// MARK: Raccourcis
+
+/// `GET :8420/api/shortcuts` (Trinagochi, written by Hammerspoon's shortcuts_tile.lua): the hotkeys
+/// actually bound, then the macOS ones that are on. Extra keys (`unsure`, `generated`) are ignored.
+struct ShortcutList: Decodable, Sendable {
+    struct Item: Decodable, Sendable {
+        let combo: String
+        let label: String
+    }
+    let hammerspoon: [Item]
+    let system: [Item]
+
+    /// The config's own hotkeys first; one Hammerspoon left unlabelled ("?") is noise in a widget.
+    var rows: [Item] { hammerspoon.filter { $0.label != "?" } + system }
+}
+
 // MARK: Graphe du jour
 
 /// GET /api/newsletters/graphs

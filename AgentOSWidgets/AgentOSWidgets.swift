@@ -39,6 +39,7 @@ struct AgentOSWidgetBundle: WidgetBundle {
         AnnouncementsWidget()
         GraphWidget()
         LearningWidget()
+        ShortcutsWidget()
     }
 }
 
@@ -103,6 +104,21 @@ struct LearningWidget: Widget {
         .configurationDisplayName("Apprendre")
         .description("La séance du jour (11:30–12:00) et l'approfondissement.")
         .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+/// The shortcut list; a click opens the full window (⌥⌘K) through the app (`agentos://raccourcis`).
+struct ShortcutsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "agentos.shortcuts",
+                            provider: FeedProvider(sample: Samples.shortcuts) {
+                                await HostFeed.get(ShortcutList.self, HostFeed.shortcutsURL)
+                            }) {
+            ShortcutsView(entry: $0).widgetFrame()
+        }
+        .configurationDisplayName("Raccourcis")
+        .description("Les raccourcis disponibles ; un clic ouvre la fenêtre des raccourcis.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
