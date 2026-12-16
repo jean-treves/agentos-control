@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AgentOS Control is a native macOS control surface for supervising autonomous coding agents.">
+  <title>AgentOS Control · Human approval for autonomous coding agents</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, .78);
+      --panel-strong: #0f172a;
+      --line: #1e293b;
+      --line-strong: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --cyan: #a5f3fc;
+      --green: #6ee7b7;
+      --purple: #ddd6fe;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% -10%, rgba(34, 211, 238, .16), transparent 32rem),
+        radial-gradient(circle at 90% 8%, rgba(139, 92, 246, .13), transparent 30rem),
+        var(--bg);
+      font: 16px/1.6 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: inherit; }
+    .shell { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 1.15rem 0;
+      border-bottom: 1px solid rgba(51, 65, 85, .7);
+    }
+    .brand { display: inline-flex; align-items: center; gap: .7rem; font-weight: 760; letter-spacing: .01em; text-decoration: none; }
+    .brand-mark { width: .8rem; height: .8rem; border-radius: 50%; background: var(--green); }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem 1.25rem; color: var(--muted); font-size: .9rem; }
+    nav a { text-decoration: none; }
+    nav a:hover, nav a:focus-visible { color: var(--text); }
+    .hero { padding: clamp(4rem, 10vw, 8rem) 0 4rem; max-width: 850px; }
+    .eyebrow { color: var(--cyan); font: 700 .72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { max-width: 830px; margin: 0 0 1.2rem; font-size: clamp(2.7rem, 7vw, 5.7rem); line-height: .98; letter-spacing: -.025em; }
+    .hero p { max-width: 700px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.3rem); }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.8rem; padding: .7rem 1rem; border: 1px solid var(--line-strong); border-radius: .65rem; text-decoration: none; font-weight: 700; }
+    .button.primary { color: #052e24; border-color: var(--green); background: var(--green); }
+    .button.secondary { color: var(--text); background: rgba(15, 23, 42, .6); }
+    .button:hover, .button:focus-visible { transform: translateY(-1px); filter: brightness(1.08); }
+    .section { padding: 2rem 0 5rem; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    h2 { margin: 0; font-size: clamp(1.55rem, 3vw, 2.25rem); letter-spacing: -.035em; }
+    .section-heading p { max-width: 560px; margin: 0; color: var(--muted); }
+    .diagram-card { overflow: hidden; border: 1px solid var(--line-strong); border-radius: 1rem; background: var(--panel); box-shadow: var(--shadow); }
+    .diagram-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); font: .78rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .diagram-toolbar a { color: var(--cyan); text-decoration: none; }
+    iframe { display: block; width: 100%; height: min(68vw, 680px); min-height: 430px; border: 0; background: var(--bg); }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .card { padding: 1.35rem; border: 1px solid var(--line); border-radius: .85rem; background: rgba(15, 23, 42, .56); }
+    .card strong { display: block; margin-bottom: .45rem; color: var(--text); }
+    .card p { margin: 0; color: var(--muted); font-size: .94rem; }
+    .card:nth-child(1) strong { color: var(--cyan); }
+    .card:nth-child(2) strong { color: var(--green); }
+    .card:nth-child(3) strong { color: var(--purple); }
+    .docs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .doc-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+    .doc-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
+    .doc-list a span { color: var(--muted); font-size: .86rem; text-align: right; }
+    .doc-list a:hover, .doc-list a:focus-visible { color: var(--cyan); }
+    footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+    @media (max-width: 760px) {
+      .topbar, .section-heading { align-items: flex-start; flex-direction: column; }
+      nav { gap: .55rem .9rem; }
+      .cards, .docs { grid-template-columns: 1fr; }
+      iframe { height: 540px; min-height: 0; }
+      .diagram-toolbar { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>AgentOS Control</a>
+    <nav aria-label="Primary">
+      <a href="#architecture">Architecture</a>
+      <a href="#docs">Docs</a>
+      <a href="https://github.com/jean-treves/agentos-control">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="shell hero">
+      <h1>Human approval for autonomous coding agents.</h1>
+      <p>AgentOS Control brings pending approvals, run status, host health, activity, diffs, and guarded controls into one place, so people can supervise work without keeping the web cockpit open.</p>
+      <div class="actions">
+        <a class="button primary" href="./architecture.html">Open interactive architecture</a>
+        <a class="button secondary" href="https://github.com/jean-treves/agentos-control#readme">Read the documentation</a>
+      </div>
+    </section>
+
+    <section class="shell section" id="architecture">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">System map</div>
+          <h2>Approval and execution path</h2>
+        </div>
+        <p>The diagram below is the existing interactive artifact, presented here in embed mode. Open it full screen for route tracing, semantic views, export, and keyboard controls.</p>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-toolbar"><span>architecture.html · embedded view</span><a href="./architecture.html">Open full interactive diagram ↗</a></div>
+        <iframe src="./architecture.html?embed=1&amp;theme=dark" title="AgentOS Control approval and execution path" loading="lazy" allowfullscreen></iframe>
+      </div>
+    </section>
+
+    <section class="shell section">
+      <div class="cards">
+        <article class="card"><strong>Observe</strong><p>See runs, tasks, host health, agent dialogue, activity, diffs, commits, and journal events from the local AgentOS host.</p></article>
+        <article class="card"><strong>Approve deliberately</strong><p>Review pending actions in a macOS notification and require local device-owner authentication before approval.</p></article>
+        <article class="card"><strong>Keep policy authoritative</strong><p>AgentOS remains responsible for classification, policy enforcement, and execution. The app is a control and observation surface.</p></article>
+      </div>
+    </section>
+
+    <section class="shell section" id="docs">
+      <div class="section-heading">
+        <div><div class="eyebrow">Project documentation</div><h2>Start with the source</h2></div>
+        <p>Build instructions, safety notes, tests, and the implementation are maintained in the repository.</p>
+      </div>
+      <div class="docs">
+        <ul class="doc-list">
+          <li><a href="https://github.com/jean-treves/agentos-control#readme">README <span>overview, safety, build</span></a></li>
+          <li><a href="https://github.com/jean-treves/agentos-control/tree/main/AgentOSControl">AgentOSControl <span>Swift app source</span></a></li>
+          <li><a href="https://github.com/jean-treves/agentos-control/tree/main/AgentOSControlTests">AgentOSControlTests <span>unit tests</span></a></li>
+        </ul>
+        <ul class="doc-list">
+          <li><a href="https://github.com/jean-treves/agentos-control/blob/main/project.yml">project.yml <span>XcodeGen project</span></a></li>
+          <li><a href="https://github.com/jean-treves/agentos-control/tree/main/Scripts">Scripts <span>build and install</span></a></li>
+          <li><a href="./architecture.html">Interactive diagram <span>full viewer</span></a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">AgentOS Control · macOS 26+ · Swift 6 · SwiftUI · no third-party dependencies</footer>
+</body>
+</html>
