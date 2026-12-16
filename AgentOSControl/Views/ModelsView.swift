@@ -54,9 +54,11 @@ enum ModelsPresentation {
         return parts.isEmpty ? none : parts.joined(separator: " · ")
     }
 
-    /// The default order: défaut, validé, à l'essai, écarté, then no verdict; the busiest first within each.
+    /// The default order: défaut, validé, à l'essai, écarté, then no verdict; within each, the host's order, which
+    /// is `executor_models`, JT's priority list.
     static func sorted(_ rows: [ExecutorModels.Row]) -> [ExecutorModels.Row] {
-        rows.sorted { ($0.verdictRank, -$0.requestsKey) < ($1.verdictRank, -$1.requestsKey) }
+        rows.enumerated().sorted { ($0.element.verdictRank, $0.offset) < ($1.element.verdictRank, $1.offset) }
+            .map(\.element)
     }
 
     static func nonEmpty(_ text: String?) -> String {

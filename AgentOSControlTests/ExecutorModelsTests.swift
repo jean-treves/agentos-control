@@ -74,11 +74,13 @@ import Testing
         #expect(ModelsPresentation.limits(row) == "40 rpm · 1 000 rpd · free · 40 RPM")
     }
 
-    @Test func sortsDefaultThenValidatedThenTrialThenDiscardedThenNone() {
+    /// Within a verdict the host's order wins: it is `executor_models`, JT's priority (2026-12-16: DeepSeek 1214
+    /// above 1017 though it served far fewer requests).
+    @Test func sortsByVerdictThenKeepsTheHostsPriorityOrder() {
         let rows = [
             Self.row("a", verdict: "écarté"), Self.row("b", verdict: nil), Self.row("c", verdict: "à l'essai", requests: 1),
             Self.row("d", verdict: "validé"), Self.row("e", verdict: "défaut"), Self.row("f", verdict: "à l'essai", requests: 7),
         ]
-        #expect(ModelsPresentation.sorted(rows).map(\.id) == ["e", "d", "f", "c", "a", "b"])
+        #expect(ModelsPresentation.sorted(rows).map(\.id) == ["e", "d", "c", "f", "a", "b"])
     }
 }
