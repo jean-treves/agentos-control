@@ -90,6 +90,11 @@ enum PullRequestPresentation {
         spec.params.first { $0.name == "run" }?.choices?.first { $0.prefix { $0 != " " } == runID }
     }
 
+    /// The row to highlight: the picked run while it is listed, else the first one.
+    static func selection(_ selected: String?, in prs: [PullRequest]) -> String? {
+        prs.contains { $0.id == selected } ? selected : prs.first?.id
+    }
+
     /// A unified diff as `DiffLine`s, classified like kernel/diff_feed.py `_parse` so `DiffLineRow` colours it.
     static func lines(_ text: String) -> [DiffLine] {
         var inHunk = false

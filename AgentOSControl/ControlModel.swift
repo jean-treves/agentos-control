@@ -18,6 +18,9 @@ final class ControlModel {
     private(set) var briefs: [BriefSummary] = []
     /// Hermès' pr runs waiting for Promouvoir or Écarter: the sidebar badge of Pull requests.
     private(set) var pullRequests: [PullRequest] = []
+    /// The last Promouvoir / Écarter result: kept here because the refresh that follows drops the PR, and with it
+    /// the detail view that asked.
+    private(set) var pullRequestOutcome: String?
     /// Which pending briefs JT has seen (`briefsSeen` default): observed, so the red badge clears as soon as
     /// Briefs is opened, not at the next poll.
     private(set) var briefsInbox = BriefsInbox(seenRaw: UserDefaults.standard.string(forKey: "briefsSeen") ?? "")
@@ -160,6 +163,31 @@ final class ControlModel {
         } catch {
             logger.notice("pull requests refresh failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    /// Promouvoir / Écarter from the Pull requests section: `command` (`promote`, `dismiss`) from a fresh catalogue,
+    /// whose `run` choices are the only lines the host accepts (the bare id is « hors liste »). Touch ID is
+    /// `runCommand`'s. The outcome lands in `pullRequestOutcome`, then the list is read again.
+    func settlePullRequest(_ pr: PullRequest, command: String, commit: String?) async {
+        pullRequestOutcome = nil
+        let spec: CommandSpec?
+        do throws(HostError) { spec = try await client.commands().first { $0.name == command } } catch {
+            pullRequestOutcome = error.localizedDescription
+            return
+        }
+        guard let spec, let choice = PullRequestPresentation.choice(for: pr.runId, in: spec) else {
+            pullRequestOutcome = "Ce run n'est plus dans la liste de « \(command) » : il a déjà été promu ou écarté."
+            await refreshPullRequests()
+            return
+        }
+        var params = ["run": choice]
+        if let commit { params["commit"] = commit }
+        guard let launch = await runCommand(spec, params: params) else {
+            pullRequestOutcome = failureReason
+            return
+        }
+        pullRequestOutcome = CommandsView.summary(launch)
+        await refreshPullRequests()
     }
 
     /// Mark all currently listed briefs as seen.

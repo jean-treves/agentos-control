@@ -84,4 +84,42 @@ import Testing
         #expect(PullRequestPresentation.lines(text).map(\.style) == [.file, .meta, .meta, .meta, .hunk, .ctx, .del, .add, .meta])
         #expect(PullRequestPresentation.lines("").isEmpty)
     }
+
+    /// No row picked (first open, or the picked run left): the first row is selected, so the highlighted row is the
+    /// one the detail shows.
+    @Test func selectionFallsBackToTheFirstListedRun() throws {
+        let prs = try Self.decoded()
+        #expect(PullRequestPresentation.selection(nil, in: prs) == prs[0].id)
+        #expect(PullRequestPresentation.selection(prs[1].id, in: prs) == prs[1].id)
+        #expect(PullRequestPresentation.selection("gone", in: prs) == prs[0].id)
+        #expect(PullRequestPresentation.selection(nil, in: []) == nil)
+    }
+
+    /// The promotion's result (the commit it made) must outlive the refresh that drops the PR from the list: the
+    /// detail that showed it disappears with the row, so the outcome lives in the model.
+    @MainActor @Test func outcomeStaysReadableAfterThePullRequestLeavesTheList() async throws {
+        let pr = try Self.decoded()[0]
+        let choice = "\(pr.runId) · 16/12 15:02 · Modèles : coût réel"
+        let catalogue = #"{"commands":[{"name":"promote","title":"Relecture : promouvoir","description":"d","interactive":false,"#
+            + #""params":[{"name":"run","label":"Run relu","kind":"choice","choices":[""# + choice
+            + #""],"default":null,"required":true}]}]}"#
+        let routes = [
+            "GET /api/commands": catalogue,
+            "POST /api/commands/promote": #"{"command":"promote","task_ids":[],"run_ids":[],"result":{"commit":"abc1234"}}"#,
+            "GET /api/prs": #"{"prs":[]}"#,
+        ]
+        let recorder = RequestRecorder()
+        let client = HostClient(baseURL: URL(string: "http://127.0.0.1:3107")!, token: { "test-token" }) { request in
+            await recorder.record(request)
+            let body = routes["\(request.httpMethod ?? "GET") \(request.url?.path() ?? "")"] ?? "{}"
+            return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let model = ControlModel(client: client, presence: HumanPresence { _ in true }, notifier: nil, socket: nil)
+        await model.settlePullRequest(pr, command: "promote", commit: "oui")
+        #expect(model.pullRequests.isEmpty)
+        #expect(model.pullRequestOutcome == "promote : commit abc1234")
+        let sent = await recorder.requests.first { $0.httpMethod == "POST" }
+        let body = try #require(sent?.httpBody)
+        #expect(try JSONDecoder().decode([String: [String: String]].self, from: body) == ["params": ["run": choice, "commit": "oui"]])
+    }
 }

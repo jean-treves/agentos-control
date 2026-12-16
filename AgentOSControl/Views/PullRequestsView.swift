@@ -11,7 +11,12 @@ struct PullRequestsView: View {
 
     var body: some View {
         let prs = model.pullRequests
-        Group {
+        VStack(spacing: 0) {
+            if let outcome = model.pullRequestOutcome {
+                Text(verbatim: outcome).font(.caption).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(6)
+                    .background(.quaternary)
+            }
             if prs.isEmpty {
                 ContentUnavailableView(
                     "Aucune pull request en attente", systemImage: SidebarItem.prs.symbol,
@@ -26,6 +31,9 @@ struct PullRequestsView: View {
                     }
                 }
             }
+        }
+        .onChange(of: prs.map(\.id), initial: true) { _, _ in
+            selected = PullRequestPresentation.selection(selected, in: prs)
         }
         .task { await pollEvery(Self.pollInterval) { await model.refreshPullRequests() } }
     }
@@ -67,7 +75,6 @@ private struct PullRequestDetail: View {
     @State private var lines: [DiffLine]?
     @State private var diffError: String?
     @State private var busy = false
-    @State private var outcome: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -133,7 +140,6 @@ private struct PullRequestDetail: View {
                 }
                 Spacer()
             }
-            if let outcome { Text(verbatim: outcome).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
         }
     }
 
@@ -145,28 +151,10 @@ private struct PullRequestDetail: View {
         }
     }
 
-    /// The command from a fresh catalogue: its `run` choices are the lines the host accepts, and the run may have
-    /// left them since the list was read. Touch ID is `runCommand`'s, as in Commandes.
+    /// The outcome is the model's: it outlives this view, which the refresh removes with the PR.
     private func act(_ name: String, commit: String?) async {
         busy = true
         defer { busy = false }
-        let spec: CommandSpec?
-        do { spec = try await model.client.commands().first { $0.name == name } } catch {
-            outcome = error.localizedDescription
-            return
-        }
-        guard let spec, let choice = PullRequestPresentation.choice(for: pr.runId, in: spec) else {
-            outcome = "Ce run n'est plus dans la liste de « \(name) » : il a déjà été promu ou écarté."
-            await model.refreshPullRequests()
-            return
-        }
-        var params = ["run": choice]
-        if let commit { params["commit"] = commit }
-        guard let launch = await model.runCommand(spec, params: params) else {
-            outcome = model.failureReason
-            return
-        }
-        outcome = CommandsView.summary(launch)
-        await model.refreshPullRequests()
+        await model.settlePullRequest(pr, command: name, commit: commit)
     }
 }
