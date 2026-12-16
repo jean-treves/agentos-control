@@ -24,21 +24,25 @@ import Testing
 
     static func row(_ id: String, verdict: String?, requests: Int = 0) -> ExecutorModels.Row {
         ExecutorModels.Row(
-            id: id, platform: nil, display_name: nil, context_window: nil, supports_tools: nil, rpm_limit: nil,
-            rpd_limit: nil, tpm_limit: nil, monthly_token_budget: nil, input_per_m: nil, cache_input_per_m: nil,
-            output_per_m: nil, benchmark: nil, verdict: verdict, note: nil, is_default: nil, requests: requests,
-            ok_rate: nil, input_tokens: nil, output_tokens: nil, p50_latency_ms: nil, cost_usd_ceiling: nil)
+            id: id, platform: nil, displayName: nil, contextWindow: nil, supportsTools: nil, rpmLimit: nil,
+            rpdLimit: nil, tpmLimit: nil, monthlyTokenBudget: nil, inputPerM: nil, cacheInputPerM: nil,
+            outputPerM: nil, benchmark: nil, verdict: verdict, note: nil, isDefault: nil, requests: requests,
+            okRate: nil, inputTokens: nil, outputTokens: nil, p50LatencyMs: nil, costUsdCeiling: nil)
     }
 
     @Test func decodesPricedRowAndAllNullRouter() throws {
-        let models = try JSONDecoder().decode(ExecutorModels.self, from: Self.fixture)
+        // HostClient's decoder converts snake_case keys: a property named `input_per_m` never matched and every
+        // price showed « — » on screen while this test, on a plain decoder, passed (2026-12-16).
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let models = try decoder.decode(ExecutorModels.self, from: Self.fixture)
         #expect(models.available && models.days == 7 && models.models?.count == 2)
         let deepseek = try #require(models.models?.first)
-        #expect(deepseek.input_per_m == 0.045 && deepseek.verdict == "validé" && deepseek.requests == 66)
-        #expect(deepseek.monthly_token_budget == "paid · OpenRouter credits")
+        #expect(deepseek.inputPerM == 0.045 && deepseek.verdict == "validé" && deepseek.requests == 66)
+        #expect(deepseek.monthlyTokenBudget == "paid · OpenRouter credits")
         let router = try #require(models.models?.last)
         #expect(router.id == "auto:smart" && router.verdict == nil && router.platform == nil)
-        #expect(ModelsPresentation.price(router.input_per_m) == "—")
+        #expect(ModelsPresentation.price(router.inputPerM) == "—")
         #expect(ModelsPresentation.limits(router) == "—")
     }
 
@@ -62,11 +66,11 @@ import Testing
         #expect(ModelsPresentation.latency(6728) == "6,7 s")
         #expect(ModelsPresentation.latency(nil) == "—")
         let row = ExecutorModels.Row(
-            id: "nemotron", platform: "nvidia", display_name: nil, context_window: nil, supports_tools: nil,
-            rpm_limit: 40, rpd_limit: 1000, tpm_limit: nil, monthly_token_budget: "free · 40 RPM",
-            input_per_m: nil, cache_input_per_m: nil, output_per_m: nil, benchmark: nil, verdict: "défaut",
-            note: nil, is_default: true, requests: 0, ok_rate: nil, input_tokens: nil, output_tokens: nil,
-            p50_latency_ms: nil, cost_usd_ceiling: nil)
+            id: "nemotron", platform: "nvidia", displayName: nil, contextWindow: nil, supportsTools: nil,
+            rpmLimit: 40, rpdLimit: 1000, tpmLimit: nil, monthlyTokenBudget: "free · 40 RPM",
+            inputPerM: nil, cacheInputPerM: nil, outputPerM: nil, benchmark: nil, verdict: "défaut",
+            note: nil, isDefault: true, requests: 0, okRate: nil, inputTokens: nil, outputTokens: nil,
+            p50LatencyMs: nil, costUsdCeiling: nil)
         #expect(ModelsPresentation.limits(row) == "40 rpm · 1 000 rpd · free · 40 RPM")
     }
 

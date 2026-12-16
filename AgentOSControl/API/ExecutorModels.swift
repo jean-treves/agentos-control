@@ -11,43 +11,43 @@ nonisolated struct ExecutorModels: Decodable, Sendable {
     nonisolated struct Row: Decodable, Sendable, Identifiable {
         let id: String
         let platform: String?
-        let display_name: String?
-        let context_window: Int?
-        let supports_tools: Bool?
-        let rpm_limit: Int?
-        let rpd_limit: Int?
-        let tpm_limit: Int?
+        let displayName: String?
+        let contextWindow: Int?
+        let supportsTools: Bool?
+        let rpmLimit: Int?
+        let rpdLimit: Int?
+        let tpmLimit: Int?
         /// Free text, e.g. "paid · OpenRouter credits".
-        let monthly_token_budget: String?
-        let input_per_m: Double?
-        let cache_input_per_m: Double?
-        let output_per_m: Double?
+        let monthlyTokenBudget: String?
+        let inputPerM: Double?
+        let cacheInputPerM: Double?
+        let outputPerM: Double?
         let benchmark: String?
         /// "défaut", "validé", "à l'essai", "écarté" or null.
         let verdict: String?
         let note: String?
-        let is_default: Bool?
+        let isDefault: Bool?
         let requests: Int?
-        let ok_rate: Double?
-        let input_tokens: Int?
-        let output_tokens: Int?
-        let p50_latency_ms: Int?
+        let okRate: Double?
+        let inputTokens: Int?
+        let outputTokens: Int?
+        let p50LatencyMs: Int?
         /// Upper bound of the spend over the window, from list prices (cache reads billed as full input).
-        let cost_usd_ceiling: Double?
+        let costUsdCeiling: Double?
 
         // Sort keys for the table's columns: a null sorts after every value when ascending.
         static let verdictOrder = ["défaut", "validé", "à l'essai", "écarté"]
         var verdictRank: Int { verdict.flatMap(Self.verdictOrder.firstIndex) ?? Self.verdictOrder.count }
-        var nameKey: String { display_name ?? id }
-        var inputKey: Double { input_per_m ?? .infinity }
-        var cacheKey: Double { cache_input_per_m ?? .infinity }
-        var outputKey: Double { output_per_m ?? .infinity }
-        var contextKey: Int { context_window ?? 0 }
+        var nameKey: String { displayName ?? id }
+        var inputKey: Double { inputPerM ?? .infinity }
+        var cacheKey: Double { cacheInputPerM ?? .infinity }
+        var outputKey: Double { outputPerM ?? .infinity }
+        var contextKey: Int { contextWindow ?? 0 }
         /// No rpm limit (paid models) sorts as the loosest.
-        var rpmKey: Int { rpm_limit ?? .max }
+        var rpmKey: Int { rpmLimit ?? .max }
         var requestsKey: Int { requests ?? 0 }
-        var successKey: Double { ok_rate ?? -1 }
-        var latencyKey: Int { p50_latency_ms ?? .max }
-        var costKey: Double { cost_usd_ceiling ?? -1 }
+        var successKey: Double { okRate ?? -1 }
+        var latencyKey: Int { p50LatencyMs ?? .max }
+        var costKey: Double { costUsdCeiling ?? -1 }
     }
 }

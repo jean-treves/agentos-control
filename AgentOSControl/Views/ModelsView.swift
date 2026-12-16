@@ -46,10 +46,10 @@ enum ModelsPresentation {
     /// Rate limits and budget: "40 rpm · 1 000 rpd · free · 40 RPM".
     static func limits(_ row: ExecutorModels.Row) -> String {
         let parts = [
-            row.rpm_limit.map { "\(ModelsUsagePresentation.formatted($0)) rpm" },
-            row.rpd_limit.map { "\(ModelsUsagePresentation.formatted($0)) rpd" },
-            row.tpm_limit.map { "\(ModelsUsagePresentation.compactFormatted($0)) tpm" },
-            row.monthly_token_budget.flatMap { $0.isEmpty ? nil : $0 },
+            row.rpmLimit.map { "\(ModelsUsagePresentation.formatted($0)) rpm" },
+            row.rpdLimit.map { "\(ModelsUsagePresentation.formatted($0)) rpd" },
+            row.tpmLimit.map { "\(ModelsUsagePresentation.compactFormatted($0)) tpm" },
+            row.monthlyTokenBudget.flatMap { $0.isEmpty ? nil : $0 },
         ].compactMap(\.self)
         return parts.isEmpty ? none : parts.joined(separator: " · ")
     }
@@ -103,10 +103,10 @@ struct ModelsView: View {
                 }
                 .width(min: 180, ideal: 260)
                 TableColumn("Verdict", value: \Row.verdictRank) { VerdictPill(verdict: $0.verdict) }
-                TableColumn("$/M entrée", value: \Row.inputKey) { Text(verbatim: ModelsPresentation.price($0.input_per_m)) }
-                TableColumn("$/M cache", value: \Row.cacheKey) { Text(verbatim: ModelsPresentation.price($0.cache_input_per_m)) }
-                TableColumn("$/M sortie", value: \Row.outputKey) { Text(verbatim: ModelsPresentation.price($0.output_per_m)) }
-                TableColumn("Contexte", value: \Row.contextKey) { Text(verbatim: ModelsPresentation.context($0.context_window)) }
+                TableColumn("$/M entrée", value: \Row.inputKey) { Text(verbatim: ModelsPresentation.price($0.inputPerM)) }
+                TableColumn("$/M cache", value: \Row.cacheKey) { Text(verbatim: ModelsPresentation.price($0.cacheInputPerM)) }
+                TableColumn("$/M sortie", value: \Row.outputKey) { Text(verbatim: ModelsPresentation.price($0.outputPerM)) }
+                TableColumn("Contexte", value: \Row.contextKey) { Text(verbatim: ModelsPresentation.context($0.contextWindow)) }
             }
             Group {
                 TableColumn("Limites", value: \Row.rpmKey) { row in
@@ -116,10 +116,10 @@ struct ModelsView: View {
                 TableColumn("Appels 7 j", value: \Row.requestsKey) {
                     Text(verbatim: ModelsUsagePresentation.formatted($0.requestsKey))
                 }
-                TableColumn("Succès", value: \Row.successKey) { Text(verbatim: ModelsPresentation.success($0.ok_rate)) }
-                TableColumn("p50", value: \Row.latencyKey) { Text(verbatim: ModelsPresentation.latency($0.p50_latency_ms)) }
+                TableColumn("Succès", value: \Row.successKey) { Text(verbatim: ModelsPresentation.success($0.okRate)) }
+                TableColumn("p50", value: \Row.latencyKey) { Text(verbatim: ModelsPresentation.latency($0.p50LatencyMs)) }
                 TableColumn("Coût plafond 7 j", value: \Row.costKey) {
-                    Text(verbatim: ModelsPresentation.cost($0.cost_usd_ceiling))
+                    Text(verbatim: ModelsPresentation.cost($0.costUsdCeiling))
                 }
             }
         }
