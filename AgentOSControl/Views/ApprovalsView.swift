@@ -67,6 +67,12 @@ struct ApprovalRow: View {
             if let why = ApprovalOrigin.why(state.approval) {
                 Text(verbatim: why).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
             }
+            if let explanation = ApprovalOrigin.explanation(state.approval) {
+                // A paragraph, not a line: capped to the menu bar popover's room so it wraps there too.
+                Text(verbatim: explanation).font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: MenuBarView.popoverWidth - 32, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let target = state.approval.target {
                 Text(verbatim: ApprovalOrigin.commandPreview(target))
                     .font(.caption.monospaced()).lineLimit(2).fixedSize(horizontal: false, vertical: true)

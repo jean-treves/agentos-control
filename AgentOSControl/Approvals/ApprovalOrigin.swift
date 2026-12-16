@@ -98,6 +98,51 @@ nonisolated enum ApprovalOrigin {
         return approval.reason
     }
 
+    /// Why the host's reason matters and what to click, in plain words, out of mandate only (JT, 2026-12-16: run
+    /// 08d905dd wanted `git init` in /tmp, and the card showed the rule without its reason). Keyed on the prefixes
+    /// `kernel/mailbox.py › out_of_mandate` returns; an unknown one still says what each button does.
+    static func explanation(_ approval: Approval) -> String? {
+        guard isOutOfMandate(approval) else { return nil }
+        let reason = approval.reason ?? ""
+        let refuse = "Refuser : le run continue sans."
+        if reason.hasPrefix("hors du worktree : chemin illisible") {
+            return "Le chemin n'est pas lisible tel quel (variable, guillemets) : on ne peut pas dire où la commande "
+                + "écrit. Sans preuve qu'elle reste dans le worktree, \(refuse)"
+        }
+        if reason.hasPrefix("hors du worktree : ") {
+            let path = reason.dropFirst("hors du worktree : ".count)
+            return "Le run veut agir sur \(path), hors de son dossier de travail (worktree). Son mandat l'y limite : "
+                + "ce qu'il crée ailleurs échappe à la relecture et à la fusion. Des fichiers temporaires vont dans le "
+                + "tmp_path de pytest ou dans le worktree. \(refuse) Élargir seulement si la tâche exige vraiment "
+                + "ce chemin."
+        }
+        switch reason {
+        case "push":
+            return "Le run veut pousser vers un dépôt distant. Hermès ne pousse jamais : tu relis et fusionnes en "
+                + "local, dans Pull requests. \(refuse)"
+        case "secrets":
+            return "La commande touche un secret (.env, clé, trousseau, ~/.ssh). L'exécutant est un modèle servi par "
+                + "un tiers : un secret lu peut partir dans son contexte. \(refuse)"
+        case "réseau":
+            return "La commande sort sur le réseau, que le bac à sable n'a pas : la tâche doit se faire hors ligne "
+                + "(tests avec un faux client). \(refuse)"
+        case "chemin qui remonte hors du worktree (..)":
+            return "La commande remonte d'un dossier (..) et peut sortir du worktree, vers le dépôt de JT ou au-delà. "
+                + refuse
+        default:
+            break
+        }
+        if reason.hasPrefix("cd vers") {
+            return "La commande change de dossier vers ton dossier personnel ou un chemin qu'elle ne nomme pas : la "
+                + "suite agirait hors du worktree. \(refuse)"
+        }
+        if reason.hasPrefix("ambigu") {
+            return "Le texte ne dit pas où la commande agit (variable, substitution) : par prudence, la demande vient "
+                + "à toi. Lis la commande ; au moindre doute, refuse : le run continue sans."
+        }
+        return "Hors du mandat du brief. \(refuse) Élargir arrête le run et prépare un brief élargi à valider."
+    }
+
     static let previewLength = 160
 
     /// The command's first non-empty line, cut at `previewLength`, and how many lines follow: an inline script showed
