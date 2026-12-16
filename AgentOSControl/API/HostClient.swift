@@ -200,6 +200,11 @@ actor HostClient {
         try await get(ModelsUsage.self, "/api/models/usage", query: ["hours": "\(hours)"])
     }
 
+    /// Hermès' executor models: catalogue facts joined with their use over the last `days` days.
+    func executorModels(days: Int = 7) async throws(HostError) -> ExecutorModels {
+        try await get(ExecutorModels.self, "/api/models/executors", query: ["days": "\(days)"])
+    }
+
     func lastRunSummary() async throws(HostError) -> LastRunSummary {
         try await get(LastRunSummary.self, "/api/runs/last-summary")
     }

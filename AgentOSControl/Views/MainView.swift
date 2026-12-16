@@ -153,6 +153,7 @@ struct MainView: View {
         case .approvals: ApprovalsView()
         case .runs: RunsView()
         case .direct: DirectView()
+        case .models: ModelsView()
         case .diffs: DiffsView()
         case .commits: CommitsView()
         case .modifs: ModifsView()
@@ -195,7 +196,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
         case .overview: [.overview, .briefs]
         case .commands: [.commands, .approvals, .results]
         case .terminal: [.terminal, .diffs, .modifs]
-        case .runs: [.runs, .agents, .direct]
+        case .runs: [.runs, .agents, .direct, .models]
         case .commits: [.commits]
         case .tasks: [.tasks]
         case .postgres: [.postgres]
@@ -256,7 +257,7 @@ struct HubPages: Equatable {
 /// The app's sections (pages), each shown by one `SidebarHub`; `rawValue` is the deep-link and storage name.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview, system, commands, briefs, results, approvals, runs, postgres, traces, tasks, agents
-    case terminal, direct, diffs, commits, modifs
+    case terminal, direct, diffs, commits, modifs, models
     case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
     var id: String { rawValue }
@@ -289,6 +290,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .traces: "Traces"
         case .terminal: "Terminal"
         case .direct: "Direct"
+        case .models: "Modèles"
         case .diffs: "Diffs"
         case .commits: "Commits"
         case .modifs: "Modifs"
@@ -318,6 +320,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .traces: "point.3.connected.trianglepath.dotted"
         case .terminal: "terminal"
         case .direct: "waveform.path.ecg"
+        case .models: "square.stack.3d.up"
         case .diffs: "plusminus"
         case .commits: "arrow.triangle.branch"
         case .modifs: "pencil.line"

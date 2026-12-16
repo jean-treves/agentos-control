@@ -56,6 +56,9 @@ Une session Hermès interactive dans un vrai terminal (onglet Hermès), lancée 
 ## Direct
 Le journal d'AgentOS en direct, comme agentos tail dans tmux : deux colonnes, Claude et Hermès, une ligne par événement (heure, run, type, résumé), relues toutes les 3 s tant que la section est ouverte, en rouge pour les refus, les erreurs, le budget et le disjoncteur, en vert pour le début et la fin d'un run, et un clic sur une ligne copie l'identifiant du run.
 
+## Modèles
+Les modèles sur lesquels Hermès peut exécuter un brief (onglet de Runs) : prix par million de jetons en entrée, en cache et en sortie, contexte, limites (requêtes par minute et par jour, budget), puis sur 7 jours les appels, le taux de succès, la latence médiane et un coût plafond calculé aux prix catalogue. L'ordre par défaut suit le verdict : défaut, validé, à l'essai, écarté ; un clic sur un en-tête trie par cette colonne, un clic sur une ligne montre son benchmark et sa note. Relu toutes les 60 s depuis /api/models/executors ; « — » veut dire que le catalogue ne donne pas la valeur.
+
 ## Diffs
 Ce que les agents changent en ce moment dans un dépôt (un projet du registre ou un worktree), comme git diff HEAD : les fichiers les plus récemment modifiés d'abord, les fichiers non suivis en fichiers neufs, vert pour les ajouts et rouge pour les suppressions, relu toutes les 3 s tant que la section est ouverte et redessiné seulement quand le diff change ; les fichiers qui ressemblent à des secrets (.env, clés, config.yaml) sont listés sans leur contenu, et « tronqué » dit que des fichiers ou des lignes ont été coupés.
 

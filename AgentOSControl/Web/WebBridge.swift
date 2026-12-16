@@ -75,7 +75,7 @@ enum DeepLink {
             "briefs": .briefs, "approbations": .approvals, "runs": .runs, "resultats": .results,
             "en-cours": .diffs, "fil-en-direct": .modifs, "commits": .commits,
             "apprendre": .learn, "memoire": .memory, "journal": .journal, "veille": .veille,
-            "stockage": .storage, "veille-emploi": .jobs, "wiki": .wiki,
+            "stockage": .storage, "veille-emploi": .jobs, "wiki": .wiki, "modeles": .models,
         ]
         return mapping[slug.lowercased()]
     }

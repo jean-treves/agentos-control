@@ -23,7 +23,7 @@ import Testing
         #expect(SidebarHub.commands.pages == [.commands, .approvals, .results])
         #expect(SidebarHub.terminal.pages == [.terminal, .diffs, .modifs])
         #expect(SidebarHub.terminal.pages.map(\.tabTitle) == ["Hermès", "En cours", "Fil en direct"])
-        #expect(SidebarHub.runs.pages == [.runs, .agents, .direct] && SidebarHub.runs.title == "Runs")
+        #expect(SidebarHub.runs.pages == [.runs, .agents, .direct, .models] && SidebarHub.runs.title == "Runs")
         #expect(SidebarHub.commits.pages == [.commits])
         #expect(SidebarHub.tasks.pages == [.tasks] && SidebarHub.tasks.title == "Tâches")
         #expect(SidebarHub.postgres.pages == [.postgres] && SidebarHub.postgres.title == "PostgreSQL")
