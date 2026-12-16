@@ -300,6 +300,39 @@ final class ControlModel {
         }
     }
 
+    /// « Valider tout »: ONE Touch ID for the batch, then each brief through the host with its listed seal, in
+    /// order. A host refusal is collected and the next brief goes on; a refused Touch ID sends nothing.
+    func validateBriefs(_ items: [(name: String, shown: String?)]) async -> BatchReport {
+        await batch(.validate, reason: "valider \(items.count) brief(s)", items.map { item in
+            (item.name, { [client] () async throws(HostError) in _ = try await client.validateBrief(item.name, shown: item.shown) })
+        })
+    }
+
+    /// « Lancer tout »: ONE Touch ID, then `spec` once per params (same host refusals as `runCommand`).
+    func runCommandBatch(_ spec: CommandSpec, paramsList: [[String: String]]) async -> BatchReport {
+        await batch(.launch, reason: "lancer \(paramsList.count) brief(s)", paramsList.map { params in
+            (params["brief"] ?? spec.name, { [client] () async throws(HostError) in _ = try await client.runCommand(spec.name, params: params) })
+        })
+    }
+
+    private func batch(_ kind: BatchReport.Kind, reason: String,
+                       _ calls: [(name: String, call: () async throws(HostError) -> Void)]) async -> BatchReport {
+        lastError = nil
+        guard await presence.verify(reason) else { return BatchReport(kind: kind, done: [], refused: [], cancelled: true) }
+        var done: [String] = []
+        var refused: [BatchReport.Refusal] = []
+        for (name, call) in calls {
+            do throws(HostError) {
+                try await call()
+                done.append(name)
+            } catch {
+                logger.error("\(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                refused.append(.init(name: name, reason: error.localizedDescription))
+            }
+        }
+        return BatchReport(kind: kind, done: done, refused: refused)
+    }
+
     /// Touch ID naming the brief, then the host moves it to the vault's `_corbeille` folder: the path it
     /// went to, or nil when JT did not confirm or the host refused (validated, launched: see `failureReason`).
     func deleteBrief(_ name: String) async -> String? {

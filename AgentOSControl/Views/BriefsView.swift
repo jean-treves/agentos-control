@@ -60,6 +60,9 @@ struct BriefsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                if let batch = BriefsBatch.label(for: briefs) {
+                    Button(batch) { run { await runBatch() } }.disabled(busy)
+                }
                 Button("Rafraîchir") { Task { await load() } }
             }
             .padding([.horizontal, .top], 8)
@@ -139,11 +142,51 @@ struct BriefsView: View {
         await load()
     }
 
+    /// One Touch ID for every draft (« Valider tout »), else for every validated brief (« Lancer tout »).
+    private func runBatch() async {
+        let drafts = briefs.filter(\.isDraft)
+        let report: BatchReport
+        if !drafts.isEmpty {
+            report = await model.validateBriefs(drafts.map { (name: $0.name, shown: $0.sha256) })
+        } else if let passover {
+            report = await model.runCommandBatch(passover, paramsList: briefs.filter(\.isValidated).map { ["brief": $0.name] })
+        } else {
+            return
+        }
+        message = BriefsBatch.message(report)
+        await load()
+    }
+
     private func launch(_ spec: CommandSpec, _ name: String) async {
         let launch = await model.runCommand(spec, params: ["brief": name])
         message = launch.map(CommandsView.summary) ?? model.failureReason
         await load()
     }
+}
+
+/// The batch button left of « Rafraîchir » (JT 2026-12-16): drafts (0) become validated (1), then all launch.
+enum BriefsBatch {
+    /// « Valider tout (N) » while a draft is listed, else « Lancer tout (N) », else no button.
+    static func label(for briefs: [BriefSummary]) -> String? {
+        let drafts = briefs.filter(\.isDraft).count
+        if drafts > 0 { return "Valider tout (\(drafts))" }
+        let validated = briefs.filter(\.isValidated).count
+        return validated > 0 ? "Lancer tout (\(validated))" : nil
+    }
+
+    /// « 5 validés, 1 refusé : x.md — raison » or « 3 lancés ».
+    static func message(_ report: BatchReport) -> String {
+        guard !report.cancelled else { return ControlModel.notConfirmed }
+        let verb = report.kind == .validate ? "validé" : "lancé"
+        var text = counted(report.done.count, verb)
+        if !report.refused.isEmpty {
+            text += ", " + counted(report.refused.count, "refusé") + " : "
+                + report.refused.map { "\($0.name) — \($0.reason)" }.joined(separator: " ; ")
+        }
+        return text
+    }
+
+    private static func counted(_ count: Int, _ word: String) -> String { "\(count) \(word)\(count > 1 ? "s" : "")" }
 }
 
 /// The whole note, editable; saving always yields a draft (spec §17.4).
