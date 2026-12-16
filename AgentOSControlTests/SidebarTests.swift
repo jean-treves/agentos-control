@@ -11,7 +11,7 @@ import Testing
         #expect(SidebarGroup.allCases.map(\.title) == ["Pilotage", "Agents", "Savoir"])
         #expect(SidebarGroup.allCases.map { $0.items.map(\.title) } == [
             ["Aperçu", "Commandes", "Tâches", "PostgreSQL", "Traces"],
-            ["Terminal", "Runs", "Commits"],
+            ["Terminal", "Runs", "Pull requests", "Commits"],
             ["Apprendre", "Mémoire", "Journal", "Veille", "Stockage", "Veille emploi", "Wiki"],
         ])
         #expect(SidebarGroup.allCases.flatMap(\.items).count == SidebarHub.allCases.count)
@@ -25,6 +25,7 @@ import Testing
         #expect(SidebarHub.terminal.pages.map(\.tabTitle) == ["Hermès", "En cours", "Fil en direct"])
         #expect(SidebarHub.runs.pages == [.runs, .agents, .direct, .models] && SidebarHub.runs.title == "Runs")
         #expect(SidebarHub.commits.pages == [.commits])
+        #expect(SidebarHub.prs.pages == [.prs] && SidebarHub.prs.title == "Pull requests")
         #expect(SidebarHub.tasks.pages == [.tasks] && SidebarHub.tasks.title == "Tâches")
         #expect(SidebarHub.postgres.pages == [.postgres] && SidebarHub.postgres.title == "PostgreSQL")
         // The pages keep their own titles and symbols: deep links, web ids and empty states use them.

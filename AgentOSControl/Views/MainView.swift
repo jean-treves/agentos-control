@@ -22,7 +22,7 @@ struct MainView: View {
                         ForEach(group.items, id: \.self) { hub in
                             HStack {
                                 Label(hub.title, systemImage: hub.symbol)
-                                    .badge(hub == .commands ? model.openApprovals.count : 0)
+                                    .badge(hub == .commands ? model.openApprovals.count : hub == .prs ? model.pullRequests.count : 0)
                                 if hub == .overview, model.unseenBriefsCount > 0 {
                                     Spacer()
                                     NewBriefsBadge(count: model.unseenBriefsCount)
@@ -154,6 +154,7 @@ struct MainView: View {
         case .runs: RunsView()
         case .direct: DirectView()
         case .models: ModelsView()
+        case .prs: PullRequestsView()
         case .diffs: DiffsView()
         case .commits: CommitsView()
         case .modifs: ModifsView()
@@ -187,7 +188,7 @@ enum SidebarGroup: CaseIterable {
 /// (with the topology and the live run), Commits; Commandes keeps what JT decides.
 enum SidebarHub: String, CaseIterable, Hashable {
     case overview, commands, tasks, postgres, traces
-    case terminal, runs, commits
+    case terminal, runs, prs, commits
     case learn, memory, journal, veille, storage, jobs, wiki
 
     /// Its sections, in tab order; the first is the one a fresh hub opens on.
@@ -197,6 +198,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
         case .commands: [.commands, .approvals, .results]
         case .terminal: [.terminal, .diffs, .modifs]
         case .runs: [.runs, .agents, .direct, .models]
+        case .prs: [.prs]
         case .commits: [.commits]
         case .tasks: [.tasks]
         case .postgres: [.postgres]
@@ -214,7 +216,7 @@ enum SidebarHub: String, CaseIterable, Hashable {
     var group: SidebarGroup {
         switch self {
         case .overview, .commands, .tasks, .postgres, .traces: .pilotage
-        case .terminal, .runs, .commits: .agents
+        case .terminal, .runs, .prs, .commits: .agents
         case .learn, .memory, .journal, .veille, .storage, .jobs, .wiki: .savoir
         }
     }
@@ -257,7 +259,7 @@ struct HubPages: Equatable {
 /// The app's sections (pages), each shown by one `SidebarHub`; `rawValue` is the deep-link and storage name.
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case overview, system, commands, briefs, results, approvals, runs, postgres, traces, tasks, agents
-    case terminal, direct, diffs, commits, modifs, models
+    case terminal, direct, diffs, commits, modifs, models, prs
     case learn, conversation, memory, journal, veille, storage, jobs, wiki
 
     var id: String { rawValue }
@@ -291,6 +293,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .terminal: "Terminal"
         case .direct: "Direct"
         case .models: "Modèles"
+        case .prs: "Pull requests"
         case .diffs: "Diffs"
         case .commits: "Commits"
         case .modifs: "Modifs"
@@ -321,6 +324,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .terminal: "terminal"
         case .direct: "waveform.path.ecg"
         case .models: "square.stack.3d.up"
+        case .prs: "arrow.triangle.pull"
         case .diffs: "plusminus"
         case .commits: "arrow.triangle.branch"
         case .modifs: "pencil.line"

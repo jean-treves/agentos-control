@@ -205,6 +205,16 @@ actor HostClient {
         try await get(ExecutorModels.self, "/api/models/executors", query: ["days": "\(days)"])
     }
 
+    /// Hermès' pr runs waiting for JT's decision (404 until the host serves the route).
+    func pullRequests() async throws(HostError) -> [PullRequest] {
+        try await get(PullRequestsEnvelope.self, "/api/prs").prs
+    }
+
+    /// The diff `promote` would merge for `runID`; 404 once the run is no longer pending.
+    func pullRequestDiff(_ runID: String) async throws(HostError) -> String {
+        try await get(PullRequestDiff.self, "/api/prs/\(runID)/diff").diff
+    }
+
     func lastRunSummary() async throws(HostError) -> LastRunSummary {
         try await get(LastRunSummary.self, "/api/runs/last-summary")
     }

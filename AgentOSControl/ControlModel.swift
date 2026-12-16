@@ -16,6 +16,8 @@ final class ControlModel {
     private(set) var breaker: BreakerStatus?
     private(set) var activeRuns: [RunSummary] = []
     private(set) var briefs: [BriefSummary] = []
+    /// Hermès' pr runs waiting for Promouvoir or Écarter: the sidebar badge of Pull requests.
+    private(set) var pullRequests: [PullRequest] = []
     /// Which pending briefs JT has seen (`briefsSeen` default): observed, so the red badge clears as soon as
     /// Briefs is opened, not at the next poll.
     private(set) var briefsInbox = BriefsInbox(seenRaw: UserDefaults.standard.string(forKey: "briefsSeen") ?? "")
@@ -95,7 +97,7 @@ final class ControlModel {
             while !Task.isCancelled {
                 await refreshApprovals()
                 if tick % 5 == 0 { await refreshStatus() }
-                if tick % 15 == 0 { await refreshBriefs() }
+                if tick % 15 == 0 { await refreshBriefs(); await refreshPullRequests() }
                 tick += 1
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -146,6 +148,17 @@ final class ControlModel {
             briefs = try await client.briefs()
         } catch {
             logger.notice("briefs refresh failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// A host without the route (404) has no pending PR; any other failure keeps the last list.
+    func refreshPullRequests() async {
+        do throws(HostError) {
+            pullRequests = try await client.pullRequests()
+        } catch .notFound {
+            pullRequests = []
+        } catch {
+            logger.notice("pull requests refresh failed: \(String(describing: error), privacy: .public)")
         }
     }
 
